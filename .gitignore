@@ -79,3 +79,7 @@ tools/gui-verify-fixture/mirror/
 # Local runtime state (never tracked — see WO-20261005-0094)
 .workbuddy/
 .claude/sessions/
+
+# 临时目录：AI 临时文件的唯一出口（AGENTS.md CORE 改动纪律 / Gate 0）。
+# 生成自 .ai-policy/install-gates.ps1，可手工删除本行，下次同步会补回。
+.tmp/
