@@ -7,9 +7,11 @@ them is only acceptable while we can still prove they have not silently drifted
 from upstream.
 
 Fingerprint convention (matches the baseline registration): SHA-256 over the
-upstream file's content with the UTF-8 BOM stripped. The registered values in
-AsWish.Binding.HB.pas were produced this way; hashing the raw bytes does NOT
-reproduce them.
+upstream file's content with the UTF-8 BOM stripped and newlines normalized
+to LF. The registered values in AsWish.Binding.HB.pas were produced this way
+on LF sources; hashing raw CRLF+BOM bytes does NOT reproduce them. Newline
+normalization is required so a Windows checkout of an otherwise identical
+file is not reported as semantic drift.
 
 Outcomes:
   FAIL - upstream reachable and its fingerprint no longer matches the recorded
@@ -30,6 +32,15 @@ VENDOR = ROOT / "vendor" / "deepbase-ehai"
 
 def strip_bom(raw: bytes) -> bytes:
     return raw[3:] if raw[:3] == b"\xef\xbb\xbf" else raw
+
+
+def normalize_newlines(raw: bytes) -> bytes:
+    return raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+
+
+def fingerprint(raw: bytes) -> bytes:
+    """BOM-stripped, LF-normalized body used by EHAI-DELPHI-SYMBOL-BASELINE-v1.0."""
+    return normalize_newlines(strip_bom(raw))
 
 
 def sha(raw: bytes) -> str:
@@ -96,7 +107,7 @@ def main() -> None:
         if not up.is_file():
             findings.append(f"上游文件不存在: {up}")
             continue
-        actual = sha(strip_bom(up.read_bytes()))
+        actual = sha(fingerprint(up.read_bytes()))
         recorded = rec.get("upstream_sha256_bom_stripped")
         if actual != recorded:
             findings.append(

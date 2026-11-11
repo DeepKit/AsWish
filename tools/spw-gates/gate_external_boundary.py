@@ -86,6 +86,10 @@ INTERNAL_PATTERNS = [
     r"(^|/)docs/07\..*",
     r"(^|/)docs/13\..*",
     r"(^|/)docs/15\..*",
+    # Future-pilot register that cites sibling-repo work orders; not a public
+    # product spec. Keep it in git as internal engineering notes, same class
+    # as docs/07 and docs/13.
+    r"(^|/)docs/21\..*",
     r"(^|/)docs/AsWish-Commons-PG.*",
     r"(^|/)AUDIT-REQUEST-",
     r"(^|/)AGENTS\.md$",

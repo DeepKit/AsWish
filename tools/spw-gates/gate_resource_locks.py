@@ -2,10 +2,17 @@
 Checks every locked resource in the manifest actually exists, and that
 DeepBase units referenced from AsWish sources resolve inside the canonical
 DeepBase tree (no stale/broken cross-tree references)."""
+import os
 import re
 import sys
 from pathlib import Path
 from gate_lib import MANIFEST, ROOT, read, source_files, fail, ok
+
+# DeepBase working trees accumulate .tmp / ci-logs with Windows MAX_PATH
+# junk. pathlib.Path.rglob walks those directories before any post-filter
+# can skip dotted parts, then os.scandir raises FileNotFoundError and the
+# whole gate crashes with empty stdout (no claim). Skip them at walk time.
+_SKIP_DIR_NAMES = {".git", ".tmp", ".hg", "__pycache__", "ci-logs"}
 
 _COMMENT_BLOCK = re.compile(r"\{[^}]*\}|\(\*.*?\*\)", re.DOTALL)
 _COMMENT_LINE = re.compile(r"//[^\n]*")
@@ -28,6 +35,31 @@ def strip_literals_and_comments(text: str) -> str:
     return _STRING_LITERAL.sub(" ", text)
 
 
+def iter_unit_files(root: Path, unit: str):
+    """Find unit.pas under root without descending into junk / unreadable dirs."""
+    target = unit + ".pas"
+    stack = [root]
+    while stack:
+        current = stack.pop()
+        try:
+            with os.scandir(current) as entries:
+                for ent in entries:
+                    name = ent.name
+                    try:
+                        is_dir = ent.is_dir(follow_symlinks=False)
+                        is_file = ent.is_file(follow_symlinks=False)
+                    except OSError:
+                        continue
+                    if is_dir:
+                        if name.startswith(".") or name in _SKIP_DIR_NAMES:
+                            continue
+                        stack.append(Path(ent.path))
+                    elif is_file and name == target:
+                        yield Path(ent.path)
+        except OSError:
+            continue
+
+
 findings = []
 for lock in MANIFEST.get("resource_locks", []):
     cp = Path(lock["canonical_path"])
@@ -42,8 +74,7 @@ if core:
                   for u in re.findall(r"\b(DeepBase\.[A-Za-z0-9_.]+)",
                                       strip_literals_and_comments(read(f)))}
     for u in sorted(units):
-        hits = [p for p in core.rglob(u + ".pas")
-                if not any(part.startswith(".") for part in p.relative_to(core).parts)]
+        hits = list(iter_unit_files(core, u))
         if not hits:
             findings.append(f"DeepBase unit referenced but not found in locked tree: {u}")
 

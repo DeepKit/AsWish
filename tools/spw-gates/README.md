@@ -106,7 +106,7 @@ H4 门禁用于防范代码中绕过 SpecStore 原子写/备份机制或隐藏�
   - `.workbuddy/`（工作区本地工作日志）
   - `.AsWish/`、`.ai-workbench/`、`_repro/`、`.claude/`
   - `docs/归档/`、`docs/_archive/`、`docs/*交接*`
-  - 内部文档规范：`docs/07.*`、`docs/13.*`、`docs/15.*`、`docs/AsWish-Commons-PG.*`
+  - 内部文档规范：`docs/07.*`、`docs/13.*`、`docs/15.*`、`docs/21.*`、`docs/AsWish-Commons-PG.*`
   - 治理协议与审计件：`AGENTS.md`、`AUDIT-REQUEST-*`、`spw-evidence-*.json`
   - 门禁自身定义与执行凭据：`gate_external_boundary.py`、`gate_open_source_build.py`、`tools/spw-gates/gate-run/`
 - **公开面路径**：除上述受排除模式以外的所有源码（`src/`、`cli/`、`tests/`）、公开规范文档（`docs/01.*` ~ `docs/06.*` 等）、项目根目录公开文档（`README.md`、`LICENSE`、`NOTICE`、`.github/`）等。

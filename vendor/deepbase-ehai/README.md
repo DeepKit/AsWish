@@ -34,8 +34,9 @@ SSOT 基线（`EHAI-DELPHI-SYMBOL-BASELINE-v1.0`）按这两个路径与 SHA256 
 - 上游不可达时（任何人从公开仓库克隆）SKIP 并说明原因，不阻塞构建；
 - 另校验收存文件自身 SHA256，防本地误改。
 
-指纹约定：对上游文件内容**去掉 UTF-8 BOM 后**取 SHA256。
-`AsWish.Binding.HB.pas` 头部登记的两枚指纹就是这个约定下的值。
+指纹约定：对上游文件内容**去掉 UTF-8 BOM、再把换行归一成 LF** 后取 SHA256。
+`AsWish.Binding.HB.pas` 头部登记的两枚指纹就是这个约定下的值（当时按 LF 源计算）。
+只差 BOM/CRLF、正文 0 行语义 diff 时，门禁不得报「上游已漂」。
 
 ## 后续
 
