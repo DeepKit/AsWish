@@ -182,4 +182,11 @@ Difference Monism → As We Wish → As I Wish → AsWish → .AsWish
 <!-- END MANAGED: PROJECT -->
 
 <!-- BEGIN LOCAL -->
+<!-- BEGIN LOCAL: tmp-worktree -->
+## .tmp / worktree 纪律（2026-10-30 事故约束）
+
+- `.tmp/` 只放临时产物；禁止在其中长期堆积构建目录、CI evidence、探针输出。任务收尾即清理，不得留存超过当前迭代。
+- **禁止在 `.tmp/` 内创建 git worktree**；worktree 建到仓库外。清理 worktree 必须先 `git worktree remove`（失效时删目录后 `git worktree prune`），不得只删目录留下悬空登记。
+- 构建产物目录必须被 `.gitignore`/`.git/info/exclude` 覆盖。IDE 的 `--ignored=matching` 全量扫描会枚举 ignored 文件，`.tmp` 体量直接决定 git 扫描耗时与整机卡顿（2026-10-30 实测：DeepAxis 22.7s 扫描拖垮全机）。
+<!-- END LOCAL: tmp-worktree -->
 <!-- END LOCAL -->
