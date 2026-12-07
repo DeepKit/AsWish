@@ -1601,6 +1601,50 @@
               
                Success.
             
+             Test : Test.AsWish.Difference.TTestAsWishDifference.Test13_EvidenceDrift_SourceChangedWithoutYamlChange
+             -------------------------------------------------
+             Running Setup for : Test13_EvidenceDrift_SourceChangedWithoutYamlChange
+             
+             Executing Test : Test13_EvidenceDrift_SourceChangedWithoutYamlChange
+             
+             
+              Running Teardown for Test : Test13_EvidenceDrift_SourceChangedWithoutYamlChange
+              
+               Success.
+            
+             Test : Test.AsWish.Difference.TTestAsWishDifference.Test14_PureSpecPlaceholder_MarksDegraded
+             -------------------------------------------------
+             Running Setup for : Test14_PureSpecPlaceholder_MarksDegraded
+             
+             Executing Test : Test14_PureSpecPlaceholder_MarksDegraded
+             
+             
+              Running Teardown for Test : Test14_PureSpecPlaceholder_MarksDegraded
+              
+               Success.
+            
+             Test : Test.AsWish.Difference.TTestAsWishDifference.Test15_E2E_CollectThenDifference_DetectsSourceChange
+             -------------------------------------------------
+             Running Setup for : Test15_E2E_CollectThenDifference_DetectsSourceChange
+             
+             Executing Test : Test15_E2E_CollectThenDifference_DetectsSourceChange
+             
+             
+              Running Teardown for Test : Test15_E2E_CollectThenDifference_DetectsSourceChange
+              
+               Success.
+            
+             Test : Test.AsWish.Difference.TTestAsWishDifference.Test16_E2E_CollectThenDifference_DetectsSourceDelete
+             -------------------------------------------------
+             Running Setup for : Test16_E2E_CollectThenDifference_DetectsSourceDelete
+             
+             Executing Test : Test16_E2E_CollectThenDifference_DetectsSourceDelete
+             
+             
+              Running Teardown for Test : Test16_E2E_CollectThenDifference_DetectsSourceDelete
+              
+               Success.
+            
             Running Fixture Teardown Method : Destroy
             
          
@@ -2437,6 +2481,23 @@
       
         Fixture : Test.AsWish.Scan
         -------------------------------------------------
+           Fixture : Test.AsWish.Scan.TScanIgnorePruneTests
+           -------------------------------------------------
+             Test : Test.AsWish.Scan.TScanIgnorePruneTests.Evidence_NotInGlobalIgnoredDirs
+             -------------------------------------------------
+             Executing Test : Evidence_NotInGlobalIgnoredDirs
+             
+               Success.
+            
+             Test : Test.AsWish.Scan.TScanIgnorePruneTests.CollectFilesPruned_ExtraEvidenceSkipsDocsEvidenceOnly
+             -------------------------------------------------
+             Executing Test : CollectFilesPruned_ExtraEvidenceSkipsDocsEvidenceOnly
+             
+               Success.
+            
+            Running Fixture Teardown Method : Destroy
+            
+         
            Fixture : Test.AsWish.Scan.TScanProjectTypeTests
            -------------------------------------------------
              Test : Test.AsWish.Scan.TScanProjectTypeTests.NoCodeFiles_IsUnknown
@@ -3359,6 +3420,17 @@
               
                Success.
             
+             Test : Test.AsWish.VisualWorkflow.TTestAsWishVisualWorkflow.Test09_ComputeDifference_Twice_DoesNotDoubleItems
+             -------------------------------------------------
+             Running Setup for : Test09_ComputeDifference_Twice_DoesNotDoubleItems
+             
+             Executing Test : Test09_ComputeDifference_Twice_DoesNotDoubleItems
+             
+             
+              Running Teardown for Test : Test09_ComputeDifference_Twice_DoesNotDoubleItems
+              
+               Success.
+            
             Running Fixture Teardown Method : Destroy
             
          
@@ -3497,9 +3569,9 @@
    
 
 Done testing.
-Tests Found   : 356
+Tests Found   : 363
 Tests Ignored : 0
-Tests Passed  : 356
+Tests Passed  : 363
 Tests Leaked  : 0
 Tests Failed  : 0
 Tests Errored : 0

@@ -1,8 +1,21 @@
 Embarcadero Delphi for Win64 compiler version 37.0
 Copyright (c) 1983,2026 Embarcadero Technologies, Inc.
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.Trees.pas(19) Hint: H2219 Private symbol 'T' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.Trees.pas(20) Hint: H2219 Private symbol 'YamlEscape' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.Evidence.pas(26) Hint: H2219 Private symbol 'SourceLayerBadge' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.Pages.pas(25) Hint: H2219 Private symbol 'StatusBadge' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(39) Hint: H2219 Private symbol 'PageHeader' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(40) Hint: H2219 Private symbol 'PageFooter' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(41) Hint: H2219 Private symbol 'StatusBadge' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(42) Hint: H2219 Private symbol 'ConfidenceBadge' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(43) Hint: H2219 Private symbol 'SourceLayerBadge' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(46) Hint: H2219 Private symbol 'FogStateCssClass' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(50) Hint: H2219 Private symbol 'T' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(51) Hint: H2219 Private symbol 'YamlEscape' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(56) Hint: H2219 Private symbol 'EvidenceRefHtml' declared but never used
 D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Commons.pas(148) Hint: H2443 Inline function 'TDirectory.GetCurrentDirectory' has not been expanded because unit 'Winapi.Windows' is not specified in USES list
-D:\_Progs\02Business\AsWish\src\controllers\AsWish.Controller.pas(1350) Hint: H2077 Value assigned to 'LFound' never used
-36354 lines, 5.78 seconds, 9842228 bytes code, 883968 bytes data.
+D:\_Progs\02Business\AsWish\src\controllers\AsWish.Controller.IntentChange.pas(347) Hint: H2077 Value assigned to 'LFound' never used
+38212 lines, 5.31 seconds, 9930864 bytes code, 887472 bytes data.
   Fixture : Test
   -------------------------------------------------
      Fixture : Test.AsWish
@@ -1600,6 +1613,50 @@ D:\_Progs\02Business\AsWish\src\controllers\AsWish.Controller.pas(1350) Hint: H2
               
                Success.
             
+             Test : Test.AsWish.Difference.TTestAsWishDifference.Test13_EvidenceDrift_SourceChangedWithoutYamlChange
+             -------------------------------------------------
+             Running Setup for : Test13_EvidenceDrift_SourceChangedWithoutYamlChange
+             
+             Executing Test : Test13_EvidenceDrift_SourceChangedWithoutYamlChange
+             
+             
+              Running Teardown for Test : Test13_EvidenceDrift_SourceChangedWithoutYamlChange
+              
+               Success.
+            
+             Test : Test.AsWish.Difference.TTestAsWishDifference.Test14_PureSpecPlaceholder_MarksDegraded
+             -------------------------------------------------
+             Running Setup for : Test14_PureSpecPlaceholder_MarksDegraded
+             
+             Executing Test : Test14_PureSpecPlaceholder_MarksDegraded
+             
+             
+              Running Teardown for Test : Test14_PureSpecPlaceholder_MarksDegraded
+              
+               Success.
+            
+             Test : Test.AsWish.Difference.TTestAsWishDifference.Test15_E2E_CollectThenDifference_DetectsSourceChange
+             -------------------------------------------------
+             Running Setup for : Test15_E2E_CollectThenDifference_DetectsSourceChange
+             
+             Executing Test : Test15_E2E_CollectThenDifference_DetectsSourceChange
+             
+             
+              Running Teardown for Test : Test15_E2E_CollectThenDifference_DetectsSourceChange
+              
+               Success.
+            
+             Test : Test.AsWish.Difference.TTestAsWishDifference.Test16_E2E_CollectThenDifference_DetectsSourceDelete
+             -------------------------------------------------
+             Running Setup for : Test16_E2E_CollectThenDifference_DetectsSourceDelete
+             
+             Executing Test : Test16_E2E_CollectThenDifference_DetectsSourceDelete
+             
+             
+              Running Teardown for Test : Test16_E2E_CollectThenDifference_DetectsSourceDelete
+              
+               Success.
+            
             Running Fixture Teardown Method : Destroy
             
          
@@ -2436,6 +2493,23 @@ D:\_Progs\02Business\AsWish\src\controllers\AsWish.Controller.pas(1350) Hint: H2
       
         Fixture : Test.AsWish.Scan
         -------------------------------------------------
+           Fixture : Test.AsWish.Scan.TScanIgnorePruneTests
+           -------------------------------------------------
+             Test : Test.AsWish.Scan.TScanIgnorePruneTests.Evidence_NotInGlobalIgnoredDirs
+             -------------------------------------------------
+             Executing Test : Evidence_NotInGlobalIgnoredDirs
+             
+               Success.
+            
+             Test : Test.AsWish.Scan.TScanIgnorePruneTests.CollectFilesPruned_ExtraEvidenceSkipsDocsEvidenceOnly
+             -------------------------------------------------
+             Executing Test : CollectFilesPruned_ExtraEvidenceSkipsDocsEvidenceOnly
+             
+               Success.
+            
+            Running Fixture Teardown Method : Destroy
+            
+         
            Fixture : Test.AsWish.Scan.TScanProjectTypeTests
            -------------------------------------------------
              Test : Test.AsWish.Scan.TScanProjectTypeTests.NoCodeFiles_IsUnknown
@@ -3358,6 +3432,17 @@ D:\_Progs\02Business\AsWish\src\controllers\AsWish.Controller.pas(1350) Hint: H2
               
                Success.
             
+             Test : Test.AsWish.VisualWorkflow.TTestAsWishVisualWorkflow.Test09_ComputeDifference_Twice_DoesNotDoubleItems
+             -------------------------------------------------
+             Running Setup for : Test09_ComputeDifference_Twice_DoesNotDoubleItems
+             
+             Executing Test : Test09_ComputeDifference_Twice_DoesNotDoubleItems
+             
+             
+              Running Teardown for Test : Test09_ComputeDifference_Twice_DoesNotDoubleItems
+              
+               Success.
+            
             Running Fixture Teardown Method : Destroy
             
          
@@ -3496,9 +3581,9 @@ D:\_Progs\02Business\AsWish\src\controllers\AsWish.Controller.pas(1350) Hint: H2
    
 
 Done testing.
-Tests Found   : 356
+Tests Found   : 363
 Tests Ignored : 0
-Tests Passed  : 356
+Tests Passed  : 363
 Tests Leaked  : 0
 Tests Failed  : 0
 Tests Errored : 0

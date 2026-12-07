@@ -1,15 +1,42 @@
 [1/2] Building GUI: bin\AsWish.exe ...
 Embarcadero Delphi for Win64 compiler version 37.0
 Copyright (c) 1983,2026 Embarcadero Technologies, Inc.
+src\services\AsWish.Services.Render.Trees.pas(19) Hint: H2219 Private symbol 'T' declared but never used
+src\services\AsWish.Services.Render.Trees.pas(20) Hint: H2219 Private symbol 'YamlEscape' declared but never used
+src\services\AsWish.Services.Render.Evidence.pas(26) Hint: H2219 Private symbol 'SourceLayerBadge' declared but never used
+src\services\AsWish.Services.Render.Pages.pas(25) Hint: H2219 Private symbol 'StatusBadge' declared but never used
+src\services\AsWish.Services.Render.pas(39) Hint: H2219 Private symbol 'PageHeader' declared but never used
+src\services\AsWish.Services.Render.pas(40) Hint: H2219 Private symbol 'PageFooter' declared but never used
+src\services\AsWish.Services.Render.pas(41) Hint: H2219 Private symbol 'StatusBadge' declared but never used
+src\services\AsWish.Services.Render.pas(42) Hint: H2219 Private symbol 'ConfidenceBadge' declared but never used
+src\services\AsWish.Services.Render.pas(43) Hint: H2219 Private symbol 'SourceLayerBadge' declared but never used
+src\services\AsWish.Services.Render.pas(46) Hint: H2219 Private symbol 'FogStateCssClass' declared but never used
+src\services\AsWish.Services.Render.pas(50) Hint: H2219 Private symbol 'T' declared but never used
+src\services\AsWish.Services.Render.pas(51) Hint: H2219 Private symbol 'YamlEscape' declared but never used
+src\services\AsWish.Services.Render.pas(56) Hint: H2219 Private symbol 'EvidenceRefHtml' declared but never used
 src\services\AsWish.Services.Commons.pas(148) Hint: H2443 Inline function 'TDirectory.GetCurrentDirectory' has not been expanded because unit 'Winapi.Windows' is not specified in USES list
-src\controllers\AsWish.Controller.pas(1350) Hint: H2077 Value assigned to 'LFound' never used
-27304 lines, 4.74 seconds, 7057568 bytes code, 703192 bytes data.
+src\controllers\AsWish.Controller.IntentChange.pas(347) Hint: H2077 Value assigned to 'LFound' never used
+AsWish.dpr(107) Hint: H2443 Inline function 'MessageDlg' has not been expanded because unit 'System.UITypes' is not specified in USES list
+29460 lines, 4.47 seconds, 7132080 bytes code, 706320 bytes data.
 [2/2] Building CLI: cli\bin\AsWish.CLI.exe ...
 Embarcadero Delphi for Win64 compiler version 37.0
 Copyright (c) 1983,2026 Embarcadero Technologies, Inc.
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.Trees.pas(19) Hint: H2219 Private symbol 'T' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.Trees.pas(20) Hint: H2219 Private symbol 'YamlEscape' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.Evidence.pas(26) Hint: H2219 Private symbol 'SourceLayerBadge' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.Pages.pas(25) Hint: H2219 Private symbol 'StatusBadge' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(39) Hint: H2219 Private symbol 'PageHeader' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(40) Hint: H2219 Private symbol 'PageFooter' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(41) Hint: H2219 Private symbol 'StatusBadge' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(42) Hint: H2219 Private symbol 'ConfidenceBadge' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(43) Hint: H2219 Private symbol 'SourceLayerBadge' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(46) Hint: H2219 Private symbol 'FogStateCssClass' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(50) Hint: H2219 Private symbol 'T' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(51) Hint: H2219 Private symbol 'YamlEscape' declared but never used
+D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(56) Hint: H2219 Private symbol 'EvidenceRefHtml' declared but never used
 D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Commons.pas(148) Hint: H2443 Inline function 'TDirectory.GetCurrentDirectory' has not been expanded because unit 'Winapi.Windows' is not specified in USES list
-D:\_Progs\02Business\AsWish\src\controllers\AsWish.Controller.pas(1350) Hint: H2077 Value assigned to 'LFound' never used
-21931 lines, 3.70 seconds, 6080772 bytes code, 629024 bytes data.
+D:\_Progs\02Business\AsWish\src\controllers\AsWish.Controller.IntentChange.pas(347) Hint: H2077 Value assigned to 'LFound' never used
+23401 lines, 3.75 seconds, 6145572 bytes code, 631020 bytes data.
 
 ============================================================================
   bin/AsWish.exe          = GUI  (desktop; do NOT pass CLI arguments)

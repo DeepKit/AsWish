@@ -1,4 +1,5 @@
+[H3.deep-ui-test] note: orphan host handlers (no rendered button): ['bundle-accept', 'bundle-reject', 'changeset-accept', 'changeset-clarify', 'changeset-regenerate', 'changeset-reject', 'changeset-submit', 'export-optimization-prompt', 'node-confirm', 'node-reject', 'ticket-create', 'visual-confirm']
 [CLAIM_ASSERTED] counterfactual_6
 [CLAIM_ASSERTED] counterfactual_7
 [CLAIM_ASSERTED] counterfactual_8
-[H3.deep-ui-test] PASS rendered=14 handlers=14
+[H3.deep-ui-test] PASS rendered=2 handlers=14
