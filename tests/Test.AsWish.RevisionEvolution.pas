@@ -31,7 +31,8 @@ uses
   AsWish.Services.EvidenceCollector,
   AsWish.Services.Difference,
   AsWish.Services.CandidateIngest,
-  AsWish.Services.Render;
+  AsWish.Services.Render,
+  Test.AsWish.FixtureHelper;
 
 type
   [TestFixture]
@@ -143,7 +144,13 @@ procedure TTestAsWishRevisionEvolution.WriteMockEvidenceFile(
 var
   LEvList: TList<TSpecEvidence>;
   LEv: TSpecEvidence;
+  LSrcDir, LSrcPath: string;
 begin
+  LSrcDir := TPath.Combine(FTestDir, 'src');
+  TDirectory.CreateDirectory(LSrcDir);
+  LSrcPath := TPath.Combine(LSrcDir, 'test.pas');
+  WriteFixtureText(LSrcPath, 'unit test;'#13#10, TEncoding.UTF8);
+
   LEvList := TList<TSpecEvidence>.Create;
   try
     LEv := Default(TSpecEvidence);
@@ -155,8 +162,9 @@ begin
     LEv.Confidence := clHigh;
     LEv.CreatedAt := Now;
     LEv.UpdatedAt := Now;
-    LEv.SourceFileHash := 'mockhash123';
-    LEv.ContentHash := 'mockcontent123';
+    LEv.SourceFileHash := TSpecHash.FileSha256Hex(LSrcPath);
+    LEv.ContentHash := TSpecHash.Sha256Hex(LEv.Excerpt);
+    LEv.IsStale := False;
     SetLength(LEv.ReferencedBy, 1);
     LEv.ReferencedBy[0] := AReferencedNodeId;
     LEvList.Add(LEv);

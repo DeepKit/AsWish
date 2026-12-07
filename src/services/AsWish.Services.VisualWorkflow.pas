@@ -1,4 +1,4 @@
-{ ============================================================================
+﻿{ ============================================================================
   AsWish.Services.VisualWorkflow.pas
   WO-0032: Visual Workflow Application Service Extraction (ADR-2).
   Orchestrates Visual Baseline confirmation, Difference evaluation,
@@ -41,53 +41,39 @@ implementation
 
 uses
   System.JSON,
+  AsWish.Yaml.Parser,
   AsWish.Plugins.VCL.Difference;
 
 function LoadBindingResolver(const AFilePath: string): IPlatformIdentityResolver;
 var
-  LLines: TStringList;
+  LParser: TYamlParser;
+  LRoot, LMapNode: TYamlNode;
   LMap: TDictionary<string, string>;
-  I, LColonPos: Integer;
-  LLine, LKey, LVal: string;
-  LInMap: Boolean;
+  LYaml, LKey: string;
 begin
   Result := nil;
   if not TFile.Exists(AFilePath) then Exit;
-  LLines := TStringList.Create;
+  LYaml := TFile.ReadAllText(AFilePath, TEncoding.UTF8);
+  LParser := TYamlParser.Create;
   LMap := TDictionary<string, string>.Create;
   try
-    LLines.LoadFromFile(AFilePath, TEncoding.UTF8);
-    LInMap := False;
-    for I := 0 to LLines.Count - 1 do
-    begin
-      LLine := LLines[I].Trim;
-      if LLine.StartsWith('identity_map:') then
+    LRoot := LParser.Parse(LYaml);
+    if LRoot = nil then Exit;
+    try
+      LMapNode := LRoot.Get('identity_map');
+      if (LMapNode <> nil) and (LMapNode.Kind = ykMap) then
       begin
-        LInMap := True;
-        Continue;
+        for LKey in LMapNode.MapKeys do
+          LMap.AddOrSetValue(LKey, LMapNode.GetString(LKey, ''));
       end;
-      if LInMap then
-      begin
-        if (LLine = '') or (not LLines[I].StartsWith('  ')) or LLine.EndsWith(':') then
-        begin
-          if LLine.EndsWith(':') and not LLine.StartsWith('identity_map:') then
-            LInMap := False;
-          Continue;
-        end;
-        LColonPos := Pos(':', LLine);
-        if LColonPos > 0 then
-        begin
-          LKey := Copy(LLine, 1, LColonPos - 1).Trim;
-          LVal := Copy(LLine, LColonPos + 1, Length(LLine)).Trim;
-          if (LKey <> '') and (LVal <> '') then
-            LMap.AddOrSetValue(LKey, LVal);
-        end;
-      end;
+      if LMap.Count > 0 then
+        Result := TMapIdentityResolver.Create(LMap);
+    finally
+      LRoot.Free;
     end;
-    Result := TMapIdentityResolver.Create(LMap);
   finally
     LMap.Free;
-    LLines.Free;
+    LParser.Free;
   end;
 end;
 
@@ -104,6 +90,8 @@ begin
   FSnapshot := ASnapshot;
   FDecisions := ADecisions;
   FDifference := ADifference;
+  // Register once - ComputeDifference must not re-Create per call.
+  FDifference.RegisterComparator(TAsWishVCLDifferenceComparator.Create);
 end;
 
 function TAsWishVisualWorkflowService.ConfirmVisualBaseline(const ADecisionId: string;
@@ -157,9 +145,6 @@ var
   LAsWishDir, LSnapDir, LCandidate: string;
   LBaseline: TAsWishBaseline;
 begin
-  // Register VCL platform comparator
-  FDifference.RegisterComparator(TAsWishVCLDifferenceComparator.Create);
-
   LAsWishDir := TPath.Combine(AProjectDir, '.AsWish');
   LObsJson := '';
   LConstraintsJson := '';

@@ -141,6 +141,9 @@ begin
   CollectRoot('bundles.yaml');
   CollectRoot(TPath.Combine('decisions', 'review-decisions.yaml'));
   CollectRoot(TPath.Combine('decisions', 'decisions.yaml'));
+  // Baseline must freeze source-evidence hashes so Difference can detect
+  // Agent Claim != Implementation Evidence after evidence collect.
+  CollectRoot(TPath.Combine('evidence', 'source-evidence.yaml'));
 end;
 
 procedure TAsWishSnapshotService.WriteSnapshotMeta(

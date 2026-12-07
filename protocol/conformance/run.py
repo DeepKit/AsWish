@@ -120,10 +120,72 @@ class ConformanceRunner:
         if nodes:
             self.test("t106_x_kind_preserved", nodes[0].get("kind") == "x_workflow")
 
+        # t107 data-tree: missing data_tree must be a structured response, not a
+        # JSON-parse failure. Prefer empty nodes; accept explicit error string.
+        result = run_reader(self.reader, "tree", str(fixture), "data")
+        self.test("t107_data_tree_structured", isinstance(result, dict))
+        self.test(
+            "t107_data_tree_no_json_error_shape",
+            ("nodes" in result) or ("error" in result),
+        )
+        if "error" in result:
+            self.test(
+                "t107_data_tree_error_is_string",
+                isinstance(result.get("error"), str) and result["error"] != "",
+            )
+
         # t108 find by id
         result = run_reader(self.reader, "find", str(fixture), "func-root")
         node = result.get("node")
         self.test("t108_find_by_id", node is not None and node.get("id") == "func-root")
+
+        # t109 orthogonal fields must be concrete enums from the Reader defaults
+        # (None is not acceptable — old readers must fail this gate).
+        result = run_reader(self.reader, "tree", str(fixture), "function")
+        nodes = result.get("nodes", [])
+        self.test("t109_function_nodes_present", len(nodes) >= 1)
+        if nodes:
+            node = nodes[0]
+            self.test(
+                "t109_gen_status_defaulted",
+                node.get("gen_status") in ("draft", "generated", "confirmed", "skipped"),
+            )
+            self.test(
+                "t109_review_status_defaulted",
+                node.get("review_status")
+                in ("unreviewed", "accepted", "rejected", "deferred"),
+            )
+            self.test(
+                "t109_fog_state_defaulted",
+                node.get("fog_state")
+                in ("clear", "misty", "foggy", "unknown_unknowns"),
+            )
+            self.test(
+                "t109_related_data_is_list",
+                isinstance(node.get("related_data"), list),
+            )
+
+        # Direct Reader API check (not CLI JSON): defaults merge must keep
+        # source_layer=implementation rather than dropping/rewriting it.
+        try:
+            readers_dir = Path(__file__).resolve().parents[1] / "readers" / "python"
+            if str(readers_dir) not in sys.path:
+                sys.path.insert(0, str(readers_dir))
+            from aswish_reader import AsWishReader  # type: ignore
+
+            applied = AsWishReader._apply_defaults(
+                {"id": "func-impl", "title": "Impl", "source_layer": "implementation"}
+            )
+            self.test(
+                "t109_implementation_source_layer_preserved",
+                applied.get("source_layer") == "implementation",
+            )
+            self.test(
+                "t109_implementation_defaults_fill_gen_status",
+                applied.get("gen_status") == "draft",
+            )
+        except Exception as exc:  # noqa: BLE001
+            self.test("t109_implementation_source_layer_preserved", False, str(exc))
 
     # --- Level 2 Tests ---
 

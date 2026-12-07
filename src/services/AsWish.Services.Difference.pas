@@ -1,4 +1,4 @@
-unit AsWish.Services.Difference;
+﻿unit AsWish.Services.Difference;
 
 interface
 
@@ -128,9 +128,20 @@ begin
 end;
 
 procedure TAsWishDifferenceService.RegisterComparator(const AComparator: IPlatformDifferenceComparator);
+var
+  I: Integer;
 begin
-  if (AComparator <> nil) and not FComparators.Contains(AComparator) then
-    FComparators.Add(AComparator);
+  if AComparator = nil then
+    Exit;
+  // Deduplicate by platform name - interface identity differs per Create, so
+  // Contains() alone would keep stacking VCL comparators (VisualWorkflow bug).
+  for I := FComparators.Count - 1 downto 0 do
+    if SameText(FComparators[I].GetPlatformName, AComparator.GetPlatformName) then
+    begin
+      FComparators[I] := AComparator;
+      Exit;
+    end;
+  FComparators.Add(AComparator);
 end;
 
 procedure TAsWishDifferenceService.ClearComparators;
@@ -141,55 +152,15 @@ end;
 procedure TAsWishDifferenceService.WriteDifferenceFile(const ARelPath: string;
   const AReport: TSpecDifferenceReport);
 var
-  LSb: TStringBuilder;
-
-  function EscapeStr(const S: string): string;
-  begin
-    // WO-0039 B-4: newlines must not break YAML line structure (Notes carry
-    // multi-line rationale from difference judgments).
-    Result := S.Replace('\', '\\').Replace('"', '\"')
-      .Replace(#13#10, '\n').Replace(#10, '\n').Replace(#13, '\r');
-  end;
+  LWriter: TYamlWriter;
 begin
-  LSb := TStringBuilder.Create;
+  LWriter := TYamlWriter.Create;
   try
-    LSb.AppendLine('baseline_id: "' + EscapeStr(AReport.BaselineId) + '"');
-    LSb.AppendLine('tree_type: "' + EscapeStr(AReport.TreeType) + '"');
-    LSb.AppendLine('computed_at: "' + DateToISO8601(AReport.ComputedAt, False) + '"');
-    if AReport.IsDegraded then
-    begin
-      LSb.AppendLine('is_degraded: true');
-      if AReport.DegradedReason <> '' then
-        LSb.AppendLine('degraded_reason: "' + EscapeStr(AReport.DegradedReason) + '"');
-    end;
-
-    if Length(AReport.Items) = 0 then
-      LSb.AppendLine('items: []')
-    else
-    begin
-      LSb.AppendLine('items:');
-      for var LItem in AReport.Items do
-      begin
-        LSb.AppendLine('  - node_id: "' + EscapeStr(LItem.NodeId) + '"');
-        LSb.AppendLine('    kind: ' + TSpecEnums.DifferenceKindToStr(LItem.Kind));
-        if LItem.Kind = dkChanged then
-          LSb.AppendLine('    changed_aspect: ' + TSpecEnums.DifferenceAspectToStr(LItem.ChangedAspect));
-        if LItem.BaselineHash <> '' then
-          LSb.AppendLine('    baseline_hash: "' + EscapeStr(LItem.BaselineHash) + '"')
-        else
-          LSb.AppendLine('    baseline_hash: null');
-        if LItem.EvidenceHash <> '' then
-          LSb.AppendLine('    evidence_hash: "' + EscapeStr(LItem.EvidenceHash) + '"')
-        else
-          LSb.AppendLine('    evidence_hash: null');
-        if LItem.Note <> '' then
-          LSb.AppendLine('    note: "' + EscapeStr(LItem.Note) + '"');
-      end;
-    end;
-
-    TAsWishStoreService.AtomicWriteTextFile(TPath.Combine(FStore.BasePath, ARelPath), LSb.ToString);
+    LWriter.WriteDifferenceReport(AReport);
+    TAsWishStoreService.AtomicWriteTextFile(
+      TPath.Combine(FStore.BasePath, ARelPath), LWriter.ToString);
   finally
-    LSb.Free;
+    LWriter.Free;
   end;
 end;
 
@@ -302,13 +273,12 @@ begin
   if (LEvList = nil) or (LEvList.Count = 0) then
   begin
     LEvList.Free;
+    LEvList := nil;
     if not AAllowDegraded then
       raise Exception.Create('Implementation evidence missing or empty: .AsWish/evidence/implementation-evidence.yaml');
     Result.IsDegraded := True;
     Result.DegradedReason := 'Degraded: Implementation evidence missing or empty; L1 structural comparison only.';
-  end
-  else
-    LEvList.Free;
+  end;
 
   LTreeFileName := 'trees/function-tree.yaml';
   if LBaseline.TreeType = 'view' then LTreeFileName := 'trees/view-tree.yaml'
@@ -392,6 +362,116 @@ begin
         end;
       end;
 
+      // 2b. Consume implementation-evidence.yaml: stale / missing / hash drift /
+      // pure-spec placeholder must surface as explicit Difference items (not
+      // silent Confidence). Difference != Error - neutral records only.
+      if LEvList <> nil then
+      begin
+        var LSnapEv := LTempStore.ReadEvidenceFile('evidence/source-evidence.yaml');
+        var LSnapHashByPath := TDictionary<string, string>.Create;
+        try
+          if LSnapEv <> nil then
+            for var LSev in LSnapEv do
+              if LSev.Path <> '' then
+                LSnapHashByPath.AddOrSetValue(
+                  StringReplace(LSev.Path, '\', '/', [rfReplaceAll]).ToLower,
+                  LSev.SourceFileHash);
+
+          for var LEv in LEvList do
+          begin
+            var LIsPureSpec :=
+              (LEv.Excerpt = '(pure spec baseline)') or
+              LEv.Note.Contains('pure spec baseline');
+            if LIsPureSpec then
+            begin
+              Result.IsDegraded := True;
+              if Result.DegradedReason = '' then
+                Result.DegradedReason :=
+                  'Degraded: implementation evidence is pure-spec placeholder; not verified code.';
+              LItem := Default(TSpecDifferenceItem);
+              if Length(LEv.ReferencedBy) > 0 then
+                LItem.NodeId := LEv.ReferencedBy[0]
+              else
+                LItem.NodeId := 'impl-evidence-degraded';
+              LItem.Kind := dkChanged;
+              LItem.ChangedAspect := daContent;
+              LItem.BaselineHash := LEv.SourceFileHash;
+              LItem.EvidenceHash := '';
+              LItem.Note := 'IsDegraded=True: pure spec baseline placeholder';
+              LDiffItems.Add(LItem);
+              Continue;
+            end;
+
+            var LRelPath := StringReplace(LEv.Path, '\', '/', [rfReplaceAll]);
+            var LAbsPath := TPath.Combine(AProjectDir,
+              StringReplace(LEv.Path, '/', '\', [rfReplaceAll]));
+            var LLiveHash := '';
+            var LFileMissing := not TFile.Exists(LAbsPath);
+            if not LFileMissing then
+              LLiveHash := TSpecHash.FileSha256Hex(LAbsPath);
+
+            var LSnapHash := '';
+            LSnapHashByPath.TryGetValue(LRelPath.ToLower, LSnapHash);
+
+            var LDrift := LEv.IsStale or LFileMissing or
+              ((LEv.SourceFileHash <> '') and (LLiveHash <> '') and
+                not SameText(LEv.SourceFileHash, LLiveHash)) or
+              ((LSnapHash <> '') and (LLiveHash <> '') and
+                not SameText(LSnapHash, LLiveHash)) or
+              ((LSnapHash <> '') and (LEv.SourceFileHash <> '') and
+                not SameText(LSnapHash, LEv.SourceFileHash));
+
+            if not LDrift then
+              Continue;
+
+            var LTargets: TArray<string>;
+            if Length(LEv.ReferencedBy) > 0 then
+              LTargets := LEv.ReferencedBy
+            else
+            begin
+              SetLength(LTargets, 1);
+              LTargets[0] := 'impl:' + LRelPath;
+            end;
+
+            for var LNodeId in LTargets do
+            begin
+              LItem := Default(TSpecDifferenceItem);
+              LItem.NodeId := LNodeId;
+              if LFileMissing then
+                LItem.Kind := dkMissing
+              else
+              begin
+                LItem.Kind := dkChanged;
+                LItem.ChangedAspect := daContent;
+              end;
+              if LSnapHash <> '' then
+                LItem.BaselineHash := LSnapHash
+              else
+                LItem.BaselineHash := LEv.SourceFileHash;
+              LItem.EvidenceHash := LLiveHash;
+              // Prefer collector's explicit note when IsStale (unresolvable /
+              // missing path) so we do not overwrite precise semantics.
+              if LEv.IsStale and (LEv.Note <> '') then
+                LItem.Note := LEv.Note
+              else if LFileMissing then
+                LItem.Note := 'Implementation evidence source missing: ' + LRelPath
+              else if LEv.IsStale then
+                LItem.Note := 'Implementation evidence IsStale for: ' + LRelPath
+              else if (LSnapHash <> '') and not SameText(LSnapHash, LLiveHash) then
+                LItem.Note := Format(
+                  'Implementation evidence hash drift for: %s (baseline=%s live=%s)',
+                  [LRelPath, LSnapHash, LLiveHash])
+              else
+                LItem.Note := 'Implementation evidence hash drift for: ' + LRelPath;
+              LDiffItems.Add(LItem);
+            end;
+          end;
+        finally
+          LSnapHashByPath.Free;
+          LSnapEv.Free;
+        end;
+      end;
+
       // 3. Dispatch registered Platform Comparators for L2/L3 extension
       var LHandledByPlatform := False;
       if FComparators.Count > 0 then
@@ -439,6 +519,7 @@ begin
       LBaseNodes.Free;
     end;
   finally
+    LEvList.Free;
     LDiffItems.Free;
     LLiveMap.Free;
     LBaseMap.Free;

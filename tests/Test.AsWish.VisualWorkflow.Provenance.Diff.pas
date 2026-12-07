@@ -58,7 +58,13 @@ procedure TTestAsWishVisualWorkflowProvenanceDiff.WriteDummyImplementationEviden
 var
   LEvList: TList<TSpecEvidence>;
   LEv: TSpecEvidence;
+  LSrcDir, LSrcPath: string;
 begin
+  LSrcDir := TPath.Combine(FTestDir, 'src');
+  TDirectory.CreateDirectory(LSrcDir);
+  LSrcPath := TPath.Combine(LSrcDir, 'MainForm.pas');
+  WriteFixtureText(LSrcPath, 'unit MainForm;'#13#10, TEncoding.UTF8);
+
   LEvList := TList<TSpecEvidence>.Create;
   try
     LEv := Default(TSpecEvidence);
@@ -66,11 +72,13 @@ begin
     LEv.SourceLayer := slImplementation;
     LEv.Path := 'src/MainForm.pas';
     LEv.Lines := '1-10';
+    LEv.Excerpt := 'unit MainForm;';
     LEv.Confidence := clHigh;
     LEv.CreatedAt := Now;
     LEv.UpdatedAt := Now;
-    LEv.SourceFileHash := 'mockhash123';
-    LEv.ContentHash := 'mockcontent123';
+    LEv.SourceFileHash := TSpecHash.FileSha256Hex(LSrcPath);
+    LEv.ContentHash := TSpecHash.Sha256Hex(LEv.Excerpt);
+    LEv.IsStale := False;
     SetLength(LEv.ReferencedBy, 1);
     LEv.ReferencedBy[0] := ANodeId;
     LEvList.Add(LEv);

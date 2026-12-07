@@ -40,6 +40,12 @@ type
   public
     constructor Create;
     destructor Destroy; override;
+    class function IsIgnoredDirName(const ADirName: string): Boolean; static;
+    /// <summary>Recursively collect files matching AExts (e.g. '.md') while
+    ///  pruning IGNORED_DIRS. ASkippedDirs counts pruned directory nodes.</summary>
+    class function CollectFilesPruned(const ARootPath: string;
+      const AExts: TArray<string>; out ASkippedDirs: Integer;
+      const AExtraIgnoredDirs: TArray<string> = nil): TArray<string>; static;
     procedure ScanDirectory(const ARootPath: string);
     function GetFilesByCategory(ACategory: TFileCategory): TArray<string>;
     function TotalFiles: Integer;
@@ -63,11 +69,14 @@ uses
   System.StrUtils;
 
 const
-  IGNORED_DIRS: array[0..15] of string = (
+  // 'evidence' is intentionally NOT global: real repos may keep source under
+  // evidence/. Docs-only pruning passes it via AExtraIgnoredDirs.
+  IGNORED_DIRS: array[0..24] of string = (
     'node_modules', '.git', '.svn', '.hg', '__pycache__',
     '.pytest_cache', 'build', 'bin', 'dist', 'out',
     'target', 'debug', 'release', '__history', '.next',
-    '.aswish'
+    '.aswish', '.tmp', '_repro', 'dcu', '.worktrees',
+    '.venv', 'venv', 'vendor', '__recovery', 'obj'
   );
 
   AI_RULES_FILES: array[0..4] of string = (
@@ -107,12 +116,72 @@ begin
   inherited;
 end;
 
-function TAsWishScanService.IsIgnoredDir(const ADirName: string): Boolean;
+class function TAsWishScanService.IsIgnoredDirName(const ADirName: string): Boolean;
 begin
   for var LDir in IGNORED_DIRS do
     if SameText(ADirName, LDir) then
       Exit(True);
   Result := False;
+end;
+
+function TAsWishScanService.IsIgnoredDir(const ADirName: string): Boolean;
+begin
+  Result := IsIgnoredDirName(ADirName);
+end;
+
+class function TAsWishScanService.CollectFilesPruned(const ARootPath: string;
+  const AExts: TArray<string>; out ASkippedDirs: Integer;
+  const AExtraIgnoredDirs: TArray<string>): TArray<string>;
+var
+  LList: TList<string>;
+
+  function ExtMatch(const AFileName: string): Boolean;
+  var
+    LExt: string;
+  begin
+    LExt := LowerCase(TPath.GetExtension(AFileName));
+    for var LWant in AExts do
+      if LExt = LowerCase(LWant) then
+        Exit(True);
+    Result := False;
+  end;
+
+  function IsPrunedDir(const ADirName: string): Boolean;
+  begin
+    if IsIgnoredDirName(ADirName) then
+      Exit(True);
+    for var LExtra in AExtraIgnoredDirs do
+      if SameText(ADirName, LExtra) then
+        Exit(True);
+    Result := False;
+  end;
+
+  procedure Walk(const ADir: string);
+  begin
+    for var LFile in TDirectory.GetFiles(ADir) do
+      if ExtMatch(LFile) then
+        LList.Add(LFile);
+
+    for var LSub in TDirectory.GetDirectories(ADir) do
+    begin
+      if IsPrunedDir(TPath.GetFileName(LSub)) then
+      begin
+        Inc(ASkippedDirs);
+        Continue;
+      end;
+      Walk(LSub);
+    end;
+  end;
+begin
+  ASkippedDirs := 0;
+  LList := TList<string>.Create;
+  try
+    if TDirectory.Exists(ARootPath) then
+      Walk(ARootPath);
+    Result := LList.ToArray;
+  finally
+    LList.Free;
+  end;
 end;
 
 function TAsWishScanService.IsAiRulesFile(const ARelPath, AFileName: string): Boolean;

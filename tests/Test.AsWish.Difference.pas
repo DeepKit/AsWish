@@ -33,7 +33,8 @@ uses
   AsWish.Services.EvidenceCollector,
   AsWish.Services.Difference,
   AsWish.Services.Decisions,
-  AsWish.Services.VisualWorkflow;
+  AsWish.Services.VisualWorkflow,
+  Test.AsWish.FixtureHelper;
 
 type
   [TestFixture]
@@ -47,6 +48,8 @@ type
     function MakeTestNode(const AId, ATitle, AKind, AParentId, ASummary: string;
       ATree: TTreeType = ttFunction): TSpecNode;
     procedure WriteMockEvidenceFile(const AReferencedNodeId: string);
+    procedure WriteSourceEvidenceForPath(const APath, AReferencedNodeId: string;
+      const AFileHash: string);
   public
     [Setup]
     procedure SetUp;
@@ -77,6 +80,14 @@ type
     procedure Test11_ControllerPath_NeverRegistersTheVCLComparator;
     [Test]
     procedure Test12_CliPath_RegistersTheVCLComparator;
+    [Test]
+    procedure Test13_EvidenceDrift_SourceChangedWithoutYamlChange;
+    [Test]
+    procedure Test14_PureSpecPlaceholder_MarksDegraded;
+    [Test]
+    procedure Test15_E2E_CollectThenDifference_DetectsSourceChange;
+    [Test]
+    procedure Test16_E2E_CollectThenDifference_DetectsSourceDelete;
   end;
 
 implementation
@@ -127,11 +138,46 @@ begin
   Result.RelationHash := TSpecHash.NodeRelationHash(Result);
 end;
 
-procedure TTestAsWishDifference.WriteMockEvidenceFile(const AReferencedNodeId: string);
+procedure TTestAsWishDifference.WriteSourceEvidenceForPath(const APath,
+  AReferencedNodeId, AFileHash: string);
 var
   LEvList: TList<TSpecEvidence>;
   LEv: TSpecEvidence;
 begin
+  LEvList := TList<TSpecEvidence>.Create;
+  try
+    LEv := Default(TSpecEvidence);
+    LEv.Id := 'ev-src-0001';
+    LEv.SourceLayer := slParsedFromA;
+    LEv.Path := APath;
+    LEv.Lines := '1-10';
+    LEv.Excerpt := 'unit test;';
+    LEv.Confidence := clHigh;
+    LEv.CreatedAt := Now;
+    LEv.UpdatedAt := Now;
+    LEv.SourceFileHash := AFileHash;
+    LEv.ContentHash := TSpecHash.Sha256Hex(LEv.Excerpt);
+    SetLength(LEv.ReferencedBy, 1);
+    LEv.ReferencedBy[0] := AReferencedNodeId;
+    LEvList.Add(LEv);
+    FStore.WriteEvidenceFile('evidence/source-evidence.yaml', LEvList);
+  finally
+    LEvList.Free;
+  end;
+end;
+
+procedure TTestAsWishDifference.WriteMockEvidenceFile(const AReferencedNodeId: string);
+var
+  LEvList: TList<TSpecEvidence>;
+  LEv: TSpecEvidence;
+  LSrcDir, LSrcPath: string;
+begin
+  // Real file + matching hash so L1 evidence consumption does not invent drift.
+  LSrcDir := TPath.Combine(FTestDir, 'src');
+  TDirectory.CreateDirectory(LSrcDir);
+  LSrcPath := TPath.Combine(LSrcDir, 'test.pas');
+  WriteFixtureText(LSrcPath, 'unit test;'#13#10, TEncoding.UTF8);
+
   LEvList := TList<TSpecEvidence>.Create;
   try
     LEv := Default(TSpecEvidence);
@@ -143,8 +189,9 @@ begin
     LEv.Confidence := clHigh;
     LEv.CreatedAt := Now;
     LEv.UpdatedAt := Now;
-    LEv.SourceFileHash := 'mockhash123';
-    LEv.ContentHash := 'mockcontent123';
+    LEv.SourceFileHash := TSpecHash.FileSha256Hex(LSrcPath);
+    LEv.ContentHash := TSpecHash.Sha256Hex(LEv.Excerpt);
+    LEv.IsStale := False;
     SetLength(LEv.ReferencedBy, 1);
     LEv.ReferencedBy[0] := AReferencedNodeId;
     LEvList.Add(LEv);
@@ -690,6 +737,226 @@ begin
     end;
   finally
     LStore.Free;
+  end;
+end;
+
+procedure TTestAsWishDifference.Test13_EvidenceDrift_SourceChangedWithoutYamlChange;
+var
+  LNodes: TList<TSpecNode>;
+  LDec: TSpecDecision;
+  LCS: TChangeSet;
+  LB: TAsWishBaseline;
+  LBaseId: string;
+  LReport: TSpecDifferenceReport;
+  LSrcPath: string;
+  LFound: Boolean;
+begin
+  LNodes := TList<TSpecNode>.Create;
+  try
+    LNodes.Add(MakeTestNode('func-01', 'F1', 'feature', '', 'Summary 1'));
+    FStore.WriteTreeFile('trees/function-tree.yaml', ttFunction, LNodes);
+
+    LDec := Default(TSpecDecision);
+    LDec.Id := 'dec-drift';
+    LDec.DecisionType := dtConfirm;
+    LDec.Status := dsAccepted;
+    LCS := Default(TChangeSet);
+    LCS.Id := 'cs-drift';
+    LCS.IntentNodeId := 'func-01';
+    LBaseId := FSnapshot.CreateBaseline(LDec, LCS, LNodes, nil, nil, nil, LB);
+
+    WriteMockEvidenceFile('func-01');
+    // Mutate source only - trees untouched (Agent Claim != Implementation Evidence).
+    LSrcPath := TPath.Combine(FTestDir, 'src\test.pas');
+    WriteFixtureText(LSrcPath, 'unit test; // drifted'#13#10, TEncoding.UTF8);
+
+    LReport := FDifference.ComputeDifference(FTestDir, LBaseId);
+    Assert.IsTrue(Length(LReport.Items) > 0,
+      'Source drift without YAML change must produce non-empty difference');
+    LFound := False;
+    for var LItem in LReport.Items do
+      if (LItem.NodeId = 'func-01') and (LItem.Kind = dkChanged) then
+        LFound := True;
+    Assert.IsTrue(LFound, 'Drift must attach to the referenced node');
+  finally
+    LNodes.Free;
+  end;
+end;
+
+procedure TTestAsWishDifference.Test14_PureSpecPlaceholder_MarksDegraded;
+var
+  LNodes: TList<TSpecNode>;
+  LDec: TSpecDecision;
+  LCS: TChangeSet;
+  LB: TAsWishBaseline;
+  LBaseId: string;
+  LReport: TSpecDifferenceReport;
+  LEvList: TList<TSpecEvidence>;
+  LEv: TSpecEvidence;
+begin
+  LNodes := TList<TSpecNode>.Create;
+  LEvList := TList<TSpecEvidence>.Create;
+  try
+    LNodes.Add(MakeTestNode('func-01', 'F1', 'feature', '', 'Summary 1'));
+    FStore.WriteTreeFile('trees/function-tree.yaml', ttFunction, LNodes);
+
+    LDec := Default(TSpecDecision);
+    LDec.Id := 'dec-pure';
+    LDec.DecisionType := dtConfirm;
+    LDec.Status := dsAccepted;
+    LCS := Default(TChangeSet);
+    LCS.Id := 'cs-pure';
+    LCS.IntentNodeId := 'func-01';
+    LBaseId := FSnapshot.CreateBaseline(LDec, LCS, LNodes, nil, nil, nil, LB);
+
+    LEv := Default(TSpecEvidence);
+    LEv.Id := 'ev-impl-0001';
+    LEv.SourceLayer := slImplementation;
+    LEv.Path := '.AsWish';
+    LEv.Lines := '1-1';
+    LEv.Excerpt := '(pure spec baseline)';
+    LEv.Note := 'Graceful fallback: pure spec baseline';
+    LEv.Confidence := clLow;
+    LEv.CreatedAt := Now;
+    LEv.UpdatedAt := Now;
+    LEv.ContentHash := TSpecHash.Sha256Hex('pure-spec');
+    LEvList.Add(LEv);
+    FStore.WriteEvidenceFile('evidence/implementation-evidence.yaml', LEvList);
+
+    LReport := FDifference.ComputeDifference(FTestDir, LBaseId, nil, '', '', '', True);
+    Assert.IsTrue(LReport.IsDegraded, 'Pure-spec placeholder must set IsDegraded');
+    Assert.IsTrue(Length(LReport.Items) > 0, 'Pure-spec must not look like verified zero-diff');
+  finally
+    LEvList.Free;
+    LNodes.Free;
+  end;
+end;
+
+procedure TTestAsWishDifference.Test15_E2E_CollectThenDifference_DetectsSourceChange;
+var
+  LNodes: TList<TSpecNode>;
+  LNode: TSpecNode;
+  LDec: TSpecDecision;
+  LCS: TChangeSet;
+  LB: TAsWishBaseline;
+  LBaseId: string;
+  LReport: TSpecDifferenceReport;
+  LSrcDir, LSrcPath: string;
+  LOldHash, LNewHash: string;
+  LFound: Boolean;
+  LRef: TSourceRef;
+begin
+  LSrcDir := TPath.Combine(FTestDir, 'src');
+  TDirectory.CreateDirectory(LSrcDir);
+  LSrcPath := TPath.Combine(LSrcDir, 'test.pas');
+  WriteFixtureText(LSrcPath, 'unit test; // baseline'#13#10, TEncoding.UTF8);
+  LOldHash := TSpecHash.FileSha256Hex(LSrcPath);
+
+  LNodes := TList<TSpecNode>.Create;
+  try
+    LNode := MakeTestNode('func-01', 'F1', 'feature', '', 'Summary 1');
+    SetLength(LNode.SourceRefs, 1);
+    LRef := Default(TSourceRef);
+    LRef.RefId := 'ev-src-0001';
+    LNode.SourceRefs[0] := LRef;
+    LNodes.Add(LNode);
+    FStore.WriteTreeFile('trees/function-tree.yaml', ttFunction, LNodes);
+    WriteSourceEvidenceForPath('src/test.pas', 'func-01', LOldHash);
+
+    LDec := Default(TSpecDecision);
+    LDec.Id := 'dec-e2e-chg';
+    LDec.DecisionType := dtConfirm;
+    LDec.Status := dsAccepted;
+    LCS := Default(TChangeSet);
+    LCS.Id := 'cs-e2e-chg';
+    LCS.IntentNodeId := 'func-01';
+    LBaseId := FSnapshot.CreateBaseline(LDec, LCS, LNodes, nil, nil, nil, LB);
+
+    Assert.IsTrue(
+      TFile.Exists(TPath.Combine(FTestDir,
+        '.AsWish\snapshots\' + LB.SnapshotName + '\evidence\source-evidence.yaml')),
+      'CreateBaseline must snapshot evidence/source-evidence.yaml');
+
+    // Agent Claim != Implementation Evidence: mutate source only.
+    WriteFixtureText(LSrcPath, 'unit test; // drifted by agent'#13#10, TEncoding.UTF8);
+    LNewHash := TSpecHash.FileSha256Hex(LSrcPath);
+    Assert.AreNotEqual(LOldHash, LNewHash, 'fixture sanity: hashes must differ');
+
+    FCollector.CollectImplementationEvidence(FTestDir, LBaseId);
+    LReport := FDifference.ComputeDifference(FTestDir, LBaseId);
+
+    Assert.IsTrue(Length(LReport.Items) > 0,
+      'evidence collect + difference must report non-empty drift');
+    LFound := False;
+    for var LItem in LReport.Items do
+      if (LItem.NodeId = 'func-01') and (LItem.Kind = dkChanged) then
+      begin
+        LFound := True;
+        Assert.AreEqual(LOldHash, LItem.BaselineHash,
+          'baseline_hash must be frozen snapshot source hash');
+        Assert.AreEqual(LNewHash, LItem.EvidenceHash,
+          'evidence_hash must be live file hash after collect');
+      end;
+    Assert.IsTrue(LFound, 'Must attach dkChanged to referenced node');
+  finally
+    LNodes.Free;
+  end;
+end;
+
+procedure TTestAsWishDifference.Test16_E2E_CollectThenDifference_DetectsSourceDelete;
+var
+  LNodes: TList<TSpecNode>;
+  LNode: TSpecNode;
+  LDec: TSpecDecision;
+  LCS: TChangeSet;
+  LB: TAsWishBaseline;
+  LBaseId: string;
+  LReport: TSpecDifferenceReport;
+  LSrcDir, LSrcPath: string;
+  LOldHash: string;
+  LFound: Boolean;
+  LRef: TSourceRef;
+begin
+  LSrcDir := TPath.Combine(FTestDir, 'src');
+  TDirectory.CreateDirectory(LSrcDir);
+  LSrcPath := TPath.Combine(LSrcDir, 'test.pas');
+  WriteFixtureText(LSrcPath, 'unit test; // baseline'#13#10, TEncoding.UTF8);
+  LOldHash := TSpecHash.FileSha256Hex(LSrcPath);
+
+  LNodes := TList<TSpecNode>.Create;
+  try
+    LNode := MakeTestNode('func-01', 'F1', 'feature', '', 'Summary 1');
+    SetLength(LNode.SourceRefs, 1);
+    LRef := Default(TSourceRef);
+    LRef.RefId := 'ev-src-0001';
+    LNode.SourceRefs[0] := LRef;
+    LNodes.Add(LNode);
+    FStore.WriteTreeFile('trees/function-tree.yaml', ttFunction, LNodes);
+    WriteSourceEvidenceForPath('src/test.pas', 'func-01', LOldHash);
+
+    LDec := Default(TSpecDecision);
+    LDec.Id := 'dec-e2e-del';
+    LDec.DecisionType := dtConfirm;
+    LDec.Status := dsAccepted;
+    LCS := Default(TChangeSet);
+    LCS.Id := 'cs-e2e-del';
+    LCS.IntentNodeId := 'func-01';
+    LBaseId := FSnapshot.CreateBaseline(LDec, LCS, LNodes, nil, nil, nil, LB);
+
+    TFile.Delete(LSrcPath);
+
+    FCollector.CollectImplementationEvidence(FTestDir, LBaseId);
+    LReport := FDifference.ComputeDifference(FTestDir, LBaseId);
+
+    Assert.IsTrue(Length(LReport.Items) > 0,
+      'deleted source after collect must produce non-empty difference');
+    LFound := False;
+    for var LItem in LReport.Items do
+      if (LItem.NodeId = 'func-01') and (LItem.Kind = dkMissing) then
+        LFound := True;
+    Assert.IsTrue(LFound, 'Must report dkMissing for deleted source file');
+  finally
+    LNodes.Free;
   end;
 end;
 

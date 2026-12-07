@@ -13,8 +13,16 @@ import { parse as parseYaml } from 'yaml';
 
 export type TreeType = 'function' | 'module' | 'view' | 'data';
 export type NodeStatus = 'candidate' | 'confirmed' | 'uncertain' | 'rejected' | 'superseded';
+export type GenStatus = 'draft' | 'generated' | 'confirmed' | 'skipped';
+export type ReviewStatus = 'unreviewed' | 'accepted' | 'rejected' | 'deferred';
+export type FogState = 'clear' | 'misty' | 'foggy' | 'unknown_unknowns';
 export type Confidence = 'low' | 'medium' | 'high';
-export type SourceLayer = 'parsed_from_a' | 'human_decision' | 'ai_inferred' | 'generated_summary';
+export type SourceLayer =
+  | 'parsed_from_a'
+  | 'human_decision'
+  | 'ai_inferred'
+  | 'generated_summary'
+  | 'implementation';
 
 export interface SourceRef {
   ref_id: string;
@@ -31,6 +39,9 @@ export interface TreeNode {
   slug_override?: string | null;
   summary?: string;
   status: NodeStatus;
+  gen_status?: GenStatus;
+  review_status?: ReviewStatus;
+  fog_state?: FogState;
   confidence: Confidence;
   source_layer: SourceLayer;
   source_refs: SourceRef[];
@@ -39,6 +50,7 @@ export interface TreeNode {
   related_functions: string[];
   related_modules: string[];
   related_views: string[];
+  related_data?: string[];
   children: string[];
   tags: string[];
   acceptance_criteria: string[];
@@ -77,7 +89,7 @@ export interface ProjectSpec {
     function_tree: string;
     module_tree: string;
     view_tree: string;
-    data_tree?: string;
+    data_tree?: string; // data-tree.yaml
   };
 }
 
@@ -97,6 +109,9 @@ export interface Decision {
 
 const NODE_DEFAULTS: Partial<TreeNode> = {
   status: 'candidate',
+  gen_status: 'draft',
+  review_status: 'unreviewed',
+  fog_state: 'clear',
   confidence: 'medium',
   source_layer: 'ai_inferred',
   source_refs: [],
@@ -105,6 +120,7 @@ const NODE_DEFAULTS: Partial<TreeNode> = {
   related_functions: [],
   related_modules: [],
   related_views: [],
+  related_data: [],
   children: [],
   tags: [],
   acceptance_criteria: [],

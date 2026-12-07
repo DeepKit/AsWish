@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aswish.dev/schemas/v1/difference.schema.json",
+  "title": "AsWish Difference Report",
+  "description": "Minimal core schema for difference.yaml (L1 structural + evidence drift + optional L2/L3 items).",
+  "type": "object",
+  "required": ["baseline_id", "tree_type", "computed_at", "items"],
+  "additionalProperties": true,
+  "properties": {
+    "baseline_id": { "type": "string", "minLength": 1 },
+    "tree_type": { "type": "string", "enum": ["function", "module", "view", "data", "all"] },
+    "computed_at": { "type": "string", "format": "date-time" },
+    "is_degraded": { "type": "boolean", "default": false },
+    "degraded_reason": { "type": ["string", "null"] },
+    "items": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/difference_item" }
+    }
+  },
+  "$defs": {
+    "difference_kind": { "type": "string", "enum": ["missing", "extra", "changed"] },
+    "difference_aspect": { "type": "string", "enum": ["none", "content", "relation", "both"] },
+    "difference_item": {
+      "type": "object",
+      "required": ["node_id", "kind"],
+      "additionalProperties": true,
+      "properties": {
+        "node_id": { "type": "string", "minLength": 1 },
+        "kind": { "$ref": "#/$defs/difference_kind" },
+        "changed_aspect": { "$ref": "#/$defs/difference_aspect" },
+        "baseline_hash": { "type": ["string", "null"] },
+        "evidence_hash": { "type": ["string", "null"] },
+        "note": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

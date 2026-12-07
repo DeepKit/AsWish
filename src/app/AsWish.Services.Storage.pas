@@ -77,7 +77,8 @@ implementation
 
 uses
   System.DateUtils,
-  AsWish.Config;
+  AsWish.Config,
+  AsWish.Logger;
 
 const
   CFG_RECENT = 'shell.recent.items';
@@ -144,7 +145,17 @@ begin
           LItem.Path := LObj.GetValue<string>('path', '');
           LItem.DisplayName := LObj.GetValue<string>('display_name', '');
           LItem.LayoutKey := LObj.GetValue<string>('layout_key', '');
-          LItem.LastOpenedAt := ISO8601ToDate(LObj.GetValue<string>('last_opened', ''), False);
+          var LOpenedRaw := LObj.GetValue<string>('last_opened', '');
+          var LOpenedAt: TDateTime;
+          if (LOpenedRaw <> '') and TryISO8601ToDate(LOpenedRaw, LOpenedAt, False) then
+            LItem.LastOpenedAt := LOpenedAt
+          else
+          begin
+            LItem.LastOpenedAt := 0;
+            if LOpenedRaw <> '' then
+              Logger.Warn('Skipping recent item with bad last_opened: ' + LOpenedRaw,
+                'AsWish.Storage');
+          end;
           LItem.Invalid := LObj.GetValue<Boolean>('invalid', False);
           if LItem.ItemKey <> '' then
             FItems.Add(LItem);

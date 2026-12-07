@@ -1,4 +1,4 @@
-{ ============================================================================
+﻿{ ============================================================================
   Test.AsWish.Scan
 
   Covers the one thing the scan service decides on its own: what stack the
@@ -40,6 +40,15 @@ type
     procedure TsxOnlyProject_IsRecognisedAsWebReact;
     [Test]
     procedure MixedTsAndTsxProject_IsRecognisedAsWebReact;
+  end;
+
+  [TestFixture]
+  TScanIgnorePruneTests = class
+  public
+    [Test]
+    procedure Evidence_NotInGlobalIgnoredDirs;
+    [Test]
+    procedure CollectFilesPruned_ExtraEvidenceSkipsDocsEvidenceOnly;
   end;
 
 implementation
@@ -195,7 +204,59 @@ begin
   end;
 end;
 
+procedure TScanIgnorePruneTests.Evidence_NotInGlobalIgnoredDirs;
+begin
+  Assert.IsFalse(TAsWishScanService.IsIgnoredDirName('evidence'),
+    'global IGNORED_DIRS must not contain evidence/ (real source trees may use that name)');
+  Assert.IsTrue(TAsWishScanService.IsIgnoredDirName('.tmp'),
+    'sanity: .tmp remains globally ignored');
+end;
+
+procedure TScanIgnorePruneTests.CollectFilesPruned_ExtraEvidenceSkipsDocsEvidenceOnly;
+var
+  LDir, LDocs, LEvidenceDoc, LKeepDoc: string;
+  LFiles: TArray<string>;
+  LSkipped: Integer;
+  LFoundEvidence, LFoundKeep: Boolean;
+begin
+  LDir := TPath.Combine(TPath.GetTempPath, 'aswish-scan-prune-' +
+    TGuid.NewGuid.ToString.Substring(1, 8));
+  LDocs := TPath.Combine(LDir, 'docs');
+  TDirectory.CreateDirectory(TPath.Combine(LDocs, 'evidence'));
+  LEvidenceDoc := TPath.Combine(LDocs, 'evidence\dump.md');
+  LKeepDoc := TPath.Combine(LDocs, 'readme.md');
+  WriteFixtureText(LEvidenceDoc, '# dump');
+  WriteFixtureText(LKeepDoc, '# keep');
+  try
+    LFiles := TAsWishScanService.CollectFilesPruned(LDocs, ['.md'], LSkipped, ['evidence']);
+    LFoundEvidence := False;
+    LFoundKeep := False;
+    for var Lf in LFiles do
+    begin
+      if Lf.EndsWith('dump.md', True) then
+        LFoundEvidence := True;
+      if Lf.EndsWith('readme.md', True) then
+        LFoundKeep := True;
+    end;
+    Assert.IsTrue(LSkipped >= 1, 'evidence/ under docs must be pruned via AExtraIgnoredDirs');
+    Assert.IsFalse(LFoundEvidence, 'docs/evidence/*.md must be skipped');
+    Assert.IsTrue(LFoundKeep, 'normal docs/*.md must still be collected');
+
+    // Without extra ignore, evidence/ under docs is visible (not global).
+    LFiles := TAsWishScanService.CollectFilesPruned(LDocs, ['.md'], LSkipped);
+    LFoundEvidence := False;
+    for var Lf in LFiles do
+      if Lf.EndsWith('dump.md', True) then
+        LFoundEvidence := True;
+    Assert.IsTrue(LFoundEvidence,
+      'without AExtraIgnoredDirs, docs/evidence must NOT be globally blocked');
+  finally
+    TDirectory.Delete(LDir, True);
+  end;
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TScanProjectTypeTests);
+  TDUnitX.RegisterTestFixture(TScanIgnorePruneTests);
 
 end.

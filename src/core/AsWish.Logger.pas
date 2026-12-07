@@ -29,6 +29,7 @@ type
   private
     FLogPath: string;
     FCallback: TLogCallback;
+    FMinLevel: TLogLevel;
     procedure WriteLine(ALevel: TLogLevel; const AMsg, ACat: string);
   public
     constructor Create;
@@ -44,6 +45,9 @@ type
 
     property Callback: TLogCallback read FCallback write FCallback;
     property LogPath: string read FLogPath write FLogPath;
+    /// <summary>Levels below MinLevel are dropped before disk write. Default
+    ///  llInfo so GUI Release paths do not AppendAllText every Debug line.</summary>
+    property MinLevel: TLogLevel read FMinLevel write FMinLevel;
   end;
 
 function Logger: TAsWishLogger;
@@ -61,6 +65,7 @@ begin
   if not TDirectory.Exists(LDir) then
     TDirectory.CreateDirectory(LDir);
   FLogPath := TPath.Combine(LDir, 'aswish.log');
+  FMinLevel := llInfo;
 end;
 
 destructor TAsWishLogger.Destroy;
@@ -100,6 +105,9 @@ procedure TAsWishLogger.WriteLine(ALevel: TLogLevel; const AMsg, ACat: string);
 var
   LPrefix, LLine: string;
 begin
+  if Ord(ALevel) < Ord(FMinLevel) then
+    Exit;
+
   case ALevel of
     llDebug: LPrefix := '[DEBUG]';
     llInfo:  LPrefix := '[INFO] ';

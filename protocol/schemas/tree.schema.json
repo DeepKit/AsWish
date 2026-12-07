@@ -20,7 +20,7 @@
     "review_status": {"type": "string", "enum": ["unreviewed", "accepted", "rejected", "deferred"], "default": "unreviewed", "description": "Human review status, aligned with code TReviewStatus (C-5 resolved 2026-09-03, direction a: protocol follows code). accepted/rejected are terminal. Reserved (unimplemented): locked. See protocol/state-machine.md."},
     "confidence_level": {"type": "string", "enum": ["low", "medium", "high"]},
     "fog_state": {"type": "string", "enum": ["clear", "misty", "foggy", "unknown_unknowns"], "description": "How clear the requirement endpoint is. Converges one-way: unknown_unknowns -> foggy -> misty -> clear. See protocol §Fog."},
-    "source_layer": {"type": "string", "enum": ["parsed_from_a", "human_decision", "ai_inferred", "generated_summary"]},
+    "source_layer": {"type": "string", "enum": ["parsed_from_a", "human_decision", "ai_inferred", "generated_summary", "implementation"]},
     "function_kind": {"type": "string", "enum": ["feature", "capability", "user_story", "use_case", "rule", "constraint", "non_functional", "integration"]},
     "module_kind": {"type": "string", "enum": ["package", "unit", "class", "interface", "service", "repository", "controller", "adapter", "utility", "config"]},
     "view_kind": {"type": "string", "enum": ["application", "window", "dialog", "page", "frame", "panel", "control", "menu", "toolbar", "statusbar", "tray"]},

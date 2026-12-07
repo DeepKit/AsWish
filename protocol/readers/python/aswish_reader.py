@@ -27,14 +27,18 @@ import yaml
 
 NODE_DEFAULTS = {
     "status": "candidate",
+    "gen_status": "draft",
+    "review_status": "unreviewed",
+    "fog_state": "clear",
     "confidence": "medium",
-    "source_layer": "ai_inferred",
+    "source_layer": "ai_inferred",  # also: implementation (slImplementation)
     "source_refs": [],
     "decision_refs": [],
     "issue_refs": [],
     "related_functions": [],
     "related_modules": [],
     "related_views": [],
+    "related_data": [],
     "children": [],
     "tags": [],
     "acceptance_criteria": [],

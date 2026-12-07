@@ -1,4 +1,4 @@
-{ ============================================================================
+﻿{ ============================================================================
   Test.AsWish.VisualWorkflow.pas
   WO-0032: Automated Tests for Visual Workflow Application Service (ADR-2).
   Covers AC1 (Headless), AC2 (Shared API), AC3 (Human Auth), AC4 (Traceability),
@@ -12,7 +12,9 @@ uses
   DUnitX.TestFramework, System.SysUtils, System.Classes, System.IOUtils,
   System.Generics.Collections, AsWish.Models, AsWish.Hash,
   AsWish.Services.SpecStore, AsWish.Services.Snapshot, AsWish.Services.Decisions,
-  AsWish.Services.Difference, AsWish.Services.VisualWorkflow;
+  AsWish.Services.Difference, AsWish.Services.VisualWorkflow,
+  AsWish.Plugins.VCL.Difference,
+  Test.AsWish.FixtureHelper;
 
 type
   [TestFixture]
@@ -37,6 +39,7 @@ type
     [Test] procedure Test06_ExportRevisionHandoff_GeneratesCorrectPackage;
     [Test] procedure Test07_EvolveBaseline_RefusesUnacceptedDecision_FailClosed;
     [Test] procedure Test08_ExportRevisionHandoff_RefusesNonRejectedDecision;
+    [Test] procedure Test09_ComputeDifference_Twice_DoesNotDoubleItems;
   end;
 
 implementation
@@ -320,6 +323,94 @@ begin
       LExceptThrown := True;
   end;
   Assert.IsTrue(LExceptThrown, 'ExportRevisionHandoff must throw exception when decision is not rejected');
+end;
+
+procedure TTestAsWishVisualWorkflow.Test09_ComputeDifference_Twice_DoesNotDoubleItems;
+var
+  LNodes: TList<TSpecNode>;
+  LDecId, LBaseId, LAsWishDir: string;
+  LReport1, LReport2: TSpecDifferenceReport;
+  LCount1, LCount2: Integer;
+  LSrcDir, LSrcPath: string;
+  LEvList: TList<TSpecEvidence>;
+  LEv: TSpecEvidence;
+begin
+  // Minimal VCL L2/L3 fixture (same shape as Provenance.Diff) so Items > 0.
+  LAsWishDir := TPath.Combine(FTestDir, '.AsWish');
+  LNodes := TList<TSpecNode>.Create;
+  try
+    LNodes.Add(MakeViewNode('node_view_root', 'Main Form', 'page', ''));
+    LNodes.Add(MakeViewNode('node_btn_cancel', 'Cancel', 'component', 'node_view_root'));
+    LNodes.Add(MakeViewNode('node_btn_confirm', 'Confirm', 'component', 'node_view_root'));
+    FStore.WriteTreeFile('trees/view-tree.yaml', ttView, LNodes);
+  finally
+    LNodes.Free;
+  end;
+
+  WriteFixtureText(TPath.Combine(LAsWishDir, 'layout-constraints.json'),
+    '{' + sLineBreak +
+    '  "node_btn_cancel": {' + sLineBreak +
+    '    "relation": "left-of node_btn_confirm",' + sLineBreak +
+    '    "provenance": {"decision_id": "dec-0001", "statement": "Cancel left-of Confirm"}' + sLineBreak +
+    '  }' + sLineBreak +
+    '}', TEncoding.UTF8);
+  WriteFixtureText(TPath.Combine(LAsWishDir, 'visual-binding.yaml'),
+    'identity_map:' + sLineBreak +
+    '  AW_BtnConfirm: node_btn_confirm' + sLineBreak +
+    '  AW_BtnCancel: node_btn_cancel' + sLineBreak, TEncoding.UTF8);
+
+  LDecId := FDecisions.AddDecision(dtConfirm, 'Init Baseline', 'Init', 'Approved',
+    ['node_btn_cancel', 'node_btn_confirm']);
+  FDecisions.AcceptDecision(LDecId);
+  FDecisions.Save;
+  LBaseId := FWorkflow.ConfirmVisualBaseline(LDecId);
+
+  LSrcDir := TPath.Combine(FTestDir, 'src');
+  TDirectory.CreateDirectory(LSrcDir);
+  LSrcPath := TPath.Combine(LSrcDir, 'MainForm.pas');
+  WriteFixtureText(LSrcPath, 'unit MainForm;'#13#10, TEncoding.UTF8);
+  LEvList := TList<TSpecEvidence>.Create;
+  try
+    LEv := Default(TSpecEvidence);
+    LEv.Id := 'ev-impl-0001';
+    LEv.SourceLayer := slImplementation;
+    LEv.Path := 'src/MainForm.pas';
+    LEv.Excerpt := 'unit MainForm;';
+    LEv.Confidence := clHigh;
+    LEv.CreatedAt := Now;
+    LEv.UpdatedAt := Now;
+    LEv.SourceFileHash := TSpecHash.FileSha256Hex(LSrcPath);
+    LEv.ContentHash := TSpecHash.Sha256Hex(LEv.Excerpt);
+    SetLength(LEv.ReferencedBy, 1);
+    LEv.ReferencedBy[0] := 'node_btn_confirm';
+    LEvList.Add(LEv);
+    FStore.WriteEvidenceFile('evidence/implementation-evidence.yaml', LEvList);
+  finally
+    LEvList.Free;
+  end;
+
+  // Inverted layout observation -> at least one relation difference.
+  WriteFixtureText(TPath.Combine(LAsWishDir, 'runtime-observation.json'),
+    '{"Platform": "VCL", "Observations": [' + sLineBreak +
+    '  {"Name": "AW_BtnConfirm", "Bounds": {"Left": 180, "Top": 160, "Width": 80, "Height": 30}},' + sLineBreak +
+    '  {"Name": "AW_BtnCancel", "Bounds": {"Left": 276, "Top": 160, "Width": 80, "Height": 30}}]}',
+    TEncoding.UTF8);
+
+  LReport1 := FWorkflow.ComputeDifference(FTestDir, LBaseId);
+  LCount1 := Length(LReport1.Items);
+  Assert.IsTrue(LCount1 > 0,
+    'Test09 must exercise a real non-empty difference (not 0==0 green)');
+
+  LReport2 := FWorkflow.ComputeDifference(FTestDir, LBaseId);
+  LCount2 := Length(LReport2.Items);
+  Assert.AreEqual<Integer>(LCount1, LCount2,
+    'Second ComputeDifference must not double L2/L3 items via duplicate comparator registration');
+
+  // Counterfactual: RegisterComparator again must still not double (platform dedupe).
+  FDifference.RegisterComparator(TAsWishVCLDifferenceComparator.Create);
+  LReport2 := FWorkflow.ComputeDifference(FTestDir, LBaseId);
+  Assert.AreEqual<Integer>(LCount1, Length(LReport2.Items),
+    'Manual re-register of same platform comparator must not multiply items');
 end;
 
 initialization

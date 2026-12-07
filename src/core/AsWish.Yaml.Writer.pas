@@ -56,6 +56,7 @@ type
     procedure WriteDecision(const ADec: TSpecDecision);
 
     procedure WriteCommonsLessonFile(const ALesson: TSpecCommonsLesson);
+    procedure WriteDifferenceReport(const AReport: TSpecDifferenceReport);
   end;
 
 implementation
@@ -513,6 +514,51 @@ begin
     WriteQuotedKV('created_at', FormatTimestamp(ALesson.CreatedAt))
   else
     WriteQuotedKV('created_at', FormatTimestamp(Now));
+end;
+
+procedure TYamlWriter.WriteDifferenceReport(const AReport: TSpecDifferenceReport);
+begin
+  FBuilder.Clear;
+  FIndent := 0;
+  WriteQuotedKV('baseline_id', AReport.BaselineId);
+  WriteQuotedKV('tree_type', AReport.TreeType);
+  WriteQuotedKV('computed_at', DateToISO8601(AReport.ComputedAt, False));
+  if AReport.IsDegraded then
+  begin
+    WriteBoolKV('is_degraded', True);
+    if AReport.DegradedReason <> '' then
+      WriteQuotedKV('degraded_reason', AReport.DegradedReason);
+  end;
+
+  if Length(AReport.Items) = 0 then
+    FBuilder.AppendLine('items: []')
+  else
+  begin
+    FBuilder.AppendLine('items:');
+    for var LItem in AReport.Items do
+    begin
+      FBuilder.AppendLine('  - node_id: "' + EscapeStr(LItem.NodeId) + '"');
+      FIndent := 4;
+      try
+        WriteScalarKV('kind', TSpecEnums.DifferenceKindToStr(LItem.Kind));
+        if LItem.Kind = dkChanged then
+          WriteScalarKV('changed_aspect',
+            TSpecEnums.DifferenceAspectToStr(LItem.ChangedAspect));
+        if LItem.BaselineHash <> '' then
+          WriteQuotedKV('baseline_hash', LItem.BaselineHash)
+        else
+          WriteScalarKV('baseline_hash', 'null');
+        if LItem.EvidenceHash <> '' then
+          WriteQuotedKV('evidence_hash', LItem.EvidenceHash)
+        else
+          WriteScalarKV('evidence_hash', 'null');
+        if LItem.Note <> '' then
+          WriteQuotedKV('note', LItem.Note);
+      finally
+        FIndent := 0;
+      end;
+    end;
+  end;
 end;
 
 end.
