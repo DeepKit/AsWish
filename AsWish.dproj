@@ -121,6 +121,10 @@
             <MainSource>MainSource</MainSource>
         </DelphiCompile>
         <DCCReference Include="src\app\AsWish.MainForm.pas"/>
+        <DCCReference Include="src\app\AsWish.MainForm.Capture.pas"/>
+        <DCCReference Include="src\app\AsWish.MainForm.Ghosts.pas"/>
+        <DCCReference Include="src\app\AsWish.MainForm.Inspector.pas"/>
+        <DCCReference Include="src\app\AsWish.MainForm.HBDeck.pas"/>
         <DCCReference Include="src\app\AsWish.Commands.pas"/>
         <DCCReference Include="src\app\AsWish.Services.pas"/>
         <DCCReference Include="src\app\AsWish.Providers.pas"/>
@@ -128,6 +132,10 @@
         <DCCReference Include="src\services\AsWish.Services.Scan.pas"/>
         <DCCReference Include="src\services\AsWish.Services.SpecStore.pas"/>
         <DCCReference Include="src\services\AsWish.Services.Render.pas"/>
+        <DCCReference Include="src\services\AsWish.Services.Render.Pages.pas"/>
+        <DCCReference Include="src\services\AsWish.Services.Render.Evidence.pas"/>
+        <DCCReference Include="src\services\AsWish.Services.Render.Trees.pas"/>
+        <DCCReference Include="src\services\AsWish.Services.RenderDiff.pas"/>
         <DCCReference Include="src\services\AsWish.Services.TreeBuilder.pas"/>
         <DCCReference Include="src\services\AsWish.Services.Prompts.pas"/>
         <DCCReference Include="src\services\AsWish.Services.Decisions.pas"/>
@@ -141,6 +149,8 @@
         <DCCReference Include="src\core\AsWish.Delphi.DfmParser.pas"/>
         <DCCReference Include="src\core\AsWish.Delphi.PasParser.pas"/>
         <DCCReference Include="src\core\AsWish.Validation.pas"/>
+        <DCCReference Include="src\controllers\AsWish.Controller.ScanRender.pas"/>
+        <DCCReference Include="src\controllers\AsWish.Controller.IntentChange.pas"/>
         <DCCReference Include="src\controllers\AsWish.Controller.pas"/>
         <DCCReference Include="src\providers\AsWish.Providers.Structure.pas"/>
         <DCCReference Include="src\providers\AsWish.Providers.MainView.pas"/>

@@ -1,4 +1,4 @@
-{ ============================================================================
+﻿{ ============================================================================
   AsWish.Shell.Form
   ---------------------------------------------------------------------------
   Reusable standalone VCL Desktop Shell Form for AsWish.
@@ -33,6 +33,8 @@ type
   private
     FShellInitialized: Boolean;
     FShownOnce: Boolean;
+    /// <summary>Set in ShutdownShell/DoDestroy so ForceQueue closures skip freed UI.</summary>
+    FShellClosing: Boolean;
 
     // Services
     FServices: IShellServiceRegistry;
@@ -130,6 +132,8 @@ type
   private
     FHandlers: TList<TShellEventHandler>;
     FKindHandlers: TDictionary<TDeepShellEventKind, TList<TShellEventHandler>>;
+    FShutdown: Boolean;
+    procedure DispatchHandlers(const AEvent: TDeepShellEvent);
   public
     constructor Create;
     destructor Destroy; override;
@@ -223,6 +227,7 @@ begin
   inherited Create;
   FHandlers := TList<TShellEventHandler>.Create;
   FKindHandlers := TDictionary<TDeepShellEventKind, TList<TShellEventHandler>>.Create;
+  FShutdown := False;
 end;
 
 destructor TShellEventBusImpl.Destroy;
@@ -261,11 +266,14 @@ begin
   // token tracking
 end;
 
-procedure TShellEventBusImpl.Publish(const AEvent: TDeepShellEvent);
+procedure TShellEventBusImpl.DispatchHandlers(const AEvent: TDeepShellEvent);
 var
   LList: TList<TShellEventHandler>;
   H: TShellEventHandler;
 begin
+  if FShutdown then
+    Exit;
+
   for H in FHandlers do
   begin
     try
@@ -286,8 +294,35 @@ begin
   end;
 end;
 
+procedure TShellEventBusImpl.Publish(const AEvent: TDeepShellEvent);
+var
+  LEvt: TDeepShellEvent;
+  LBusIntf: IShellEventBus;
+begin
+  if FShutdown then
+    Exit;
+
+  // UI subscribers mutate VCL; marshal when published off the main thread.
+  // Capture the interface (refcount) - never a naked Self pointer - so a
+  // queued ForceQueue cannot touch a freed EventBus after Shutdown/Destroy.
+  if TThread.Current.ThreadID <> MainThreadID then
+  begin
+    LEvt := AEvent;
+    LBusIntf := Self;
+    TThread.ForceQueue(nil,
+      procedure
+      begin
+        if LBusIntf <> nil then
+          LBusIntf.Publish(LEvt);
+      end);
+  end
+  else
+    DispatchHandlers(AEvent);
+end;
+
 procedure TShellEventBusImpl.Shutdown;
 begin
+  FShutdown := True;
   FHandlers.Clear;
 end;
 
@@ -475,6 +510,7 @@ end;
 
 procedure TAsWishShellForm.DoDestroy;
 begin
+  FShellClosing := True;
   ShutdownShell;
   FStructureProviders.Free;
   FMainViewProviders.Free;
@@ -485,12 +521,22 @@ begin
 end;
 
 procedure TAsWishShellForm.DoShow;
+var
+  LForm: TAsWishShellForm;
 begin
   inherited DoShow;
   if not FShownOnce then
   begin
     FShownOnce := True;
-    AfterShellShown;
+    // Defer Session Restore / project open until after the first paint so the
+    // shell can meet the <=800ms cold-start gate (docs/31.hb-test.md §1).
+    LForm := Self;
+    TThread.ForceQueue(nil,
+      procedure
+      begin
+        if (LForm <> nil) and LForm.HandleAllocated then
+          LForm.AfterShellShown;
+      end);
   end;
 end;
 
@@ -646,6 +692,7 @@ end;
 
 procedure TAsWishShellForm.ShutdownShell;
 begin
+  FShellClosing := True;
   if FBus <> nil then
     FBus.Shutdown;
 end;
@@ -689,7 +736,28 @@ begin
 end;
 
 procedure TAsWishShellForm.SetStatusMessage(const AMsg: string);
+var
+  LForm: TAsWishShellForm;
+  LMsg: string;
 begin
+  // Worker threads (OpenAndScanAsync) must never touch VCL directly.
+  if TThread.Current.ThreadID <> MainThreadID then
+  begin
+    LForm := Self;
+    LMsg := AMsg;
+    TThread.ForceQueue(nil,
+      procedure
+      begin
+        if (LForm = nil) or LForm.FShellClosing or (not LForm.HandleAllocated) then
+          Exit;
+        if LForm.FStatusBar <> nil then
+          LForm.FStatusBar.SimpleText := LMsg;
+      end);
+    Exit;
+  end;
+
+  if FShellClosing or (not HandleAllocated) then
+    Exit;
   if FStatusBar <> nil then
     FStatusBar.SimpleText := AMsg;
 end;

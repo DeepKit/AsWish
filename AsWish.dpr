@@ -1,4 +1,4 @@
-{ ============================================================================
+﻿{ ============================================================================
   AsWish
   ---------------------------------------------------------------------------
   AI-native requirement specification tool.
@@ -24,12 +24,20 @@ uses
   AsWish.SettingsProvider in 'src\app\AsWish.SettingsProvider.pas',
   AsWish.Services.Storage in 'src\app\AsWish.Services.Storage.pas',
   AsWish.MainForm in 'src\app\AsWish.MainForm.pas',
+  AsWish.MainForm.HBDeck in 'src\app\AsWish.MainForm.HBDeck.pas',
+  AsWish.MainForm.Inspector in 'src\app\AsWish.MainForm.Inspector.pas',
+  AsWish.MainForm.Ghosts in 'src\app\AsWish.MainForm.Ghosts.pas',
+  AsWish.MainForm.Capture in 'src\app\AsWish.MainForm.Capture.pas',
   AsWish.Commands in 'src\app\AsWish.Commands.pas',
   AsWish.Providers in 'src\app\AsWish.Providers.pas',
   AsWish.Services.Project in 'src\services\AsWish.Services.Project.pas',
   AsWish.Services.Scan in 'src\services\AsWish.Services.Scan.pas',
   AsWish.Services.SpecStore in 'src\services\AsWish.Services.SpecStore.pas',
   AsWish.Services.Render in 'src\services\AsWish.Services.Render.pas',
+  AsWish.Services.RenderDiff in 'src\services\AsWish.Services.RenderDiff.pas',
+  AsWish.Services.Render.Trees in 'src\services\AsWish.Services.Render.Trees.pas',
+  AsWish.Services.Render.Evidence in 'src\services\AsWish.Services.Render.Evidence.pas',
+  AsWish.Services.Render.Pages in 'src\services\AsWish.Services.Render.Pages.pas',
   AsWish.Services.TreeBuilder in 'src\services\AsWish.Services.TreeBuilder.pas',
   AsWish.Services.Prompts in 'src\services\AsWish.Services.Prompts.pas',
   AsWish.Services.Decisions in 'src\services\AsWish.Services.Decisions.pas',
@@ -45,6 +53,8 @@ uses
   AsWish.Delphi.PasParser in 'src\core\AsWish.Delphi.PasParser.pas',
   AsWish.Validation in 'src\core\AsWish.Validation.pas',
   AsWish.Controller in 'src\controllers\AsWish.Controller.pas',
+  AsWish.Controller.ScanRender in 'src\controllers\AsWish.Controller.ScanRender.pas',
+  AsWish.Controller.IntentChange in 'src\controllers\AsWish.Controller.IntentChange.pas',
   AsWish.Providers.Structure in 'src\providers\AsWish.Providers.Structure.pas',
   AsWish.Providers.MainView in 'src\providers\AsWish.Providers.MainView.pas',
   AsWish.Providers.Inspector in 'src\providers\AsWish.Providers.Inspector.pas',
@@ -88,7 +98,16 @@ begin
   except
     on E: Exception do
     begin
-      Exit;
+      // Startup must never fail silently: leave a log trail, surface a dialog,
+      // and exit non-zero so operators can tell CreateForm blew up.
+      Logger.Error('CreateForm failed: ' + E.ClassName + ': ' + E.Message, 'AsWish.Startup');
+      try
+        MessageDlg(
+          'AsWish failed to start:'#13#10 + E.ClassName + ': ' + E.Message,
+          mtError, [mbOK], 0);
+      except
+      end;
+      Halt(1);
     end;
   end;
 

@@ -1,4 +1,4 @@
-{ ============================================================================
+﻿{ ============================================================================
   AsWish.Tests.dpr
 
   DUnitX console test runner for AsWish unit tests.
@@ -59,12 +59,18 @@ uses
   AsWish.Services.Project in '..\src\services\AsWish.Services.Project.pas',
   AsWish.Services.TreeBuilder in '..\src\services\AsWish.Services.TreeBuilder.pas',
   AsWish.Services.Render in '..\src\services\AsWish.Services.Render.pas',
+  AsWish.Services.RenderDiff in '..\src\services\AsWish.Services.RenderDiff.pas',
+  AsWish.Services.Render.Trees in '..\src\services\AsWish.Services.Render.Trees.pas',
+  AsWish.Services.Render.Evidence in '..\src\services\AsWish.Services.Render.Evidence.pas',
+  AsWish.Services.Render.Pages in '..\src\services\AsWish.Services.Render.Pages.pas',
   AsWish.Services.Prompts in '..\src\services\AsWish.Services.Prompts.pas',
   AsWish.Services.Settings in '..\src\services\AsWish.Services.Settings.pas',
   AsWish.Services.LLM in '..\src\services\AsWish.Services.LLM.pas',
   AsWish.Services.Snapshot in '..\src\services\AsWish.Services.Snapshot.pas',
   AsWish.Services.Context in '..\src\services\AsWish.Services.Context.pas',
   AsWish.Controller in '..\src\controllers\AsWish.Controller.pas',
+  AsWish.Controller.ScanRender in '..\src\controllers\AsWish.Controller.ScanRender.pas',
+  AsWish.Controller.IntentChange in '..\src\controllers\AsWish.Controller.IntentChange.pas',
   AsWish.Services.CandidateIngest in '..\src\services\AsWish.Services.CandidateIngest.pas',
   AsWish.Services.EvidenceCollector in '..\src\services\AsWish.Services.EvidenceCollector.pas',
   AsWish.Services.Difference in '..\src\services\AsWish.Services.Difference.pas',

@@ -47,12 +47,7 @@ begin
     begin
       LDir := '';
       if SelectDirectory('Select project folder', '', LDir) then
-      begin
-        LForm.Controller.OpenAndScan(LDir);
-        if LForm.Recent <> nil then
-          LForm.Recent.AddRecentProject(LDir, LDir,
-            ExtractFileName(ExcludeTrailingPathDelimiter(LDir)), '');
-      end;
+        LForm.OpenAndScanAsync(LDir, True);
     end;
   ACommands.RegisterCommand(LCmd);
 
