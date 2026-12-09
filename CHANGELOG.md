@@ -5,6 +5,34 @@ All notable changes to the **AsWish** project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.2] - 2026-12-09
+
+### Added
+- **Minimal Agent Skills Adapter (`tools/aswish-skills/`)**:
+  - Added composable, process-agnostic agent skills (`aswish-manifest`, `aswish-baseline`, `aswish-diff`, `aswish-judge`, plus reusable `aswish-protocol-discipline` guardrail) connecting Claude Code, Codex, Cursor, Gemini CLI, and Antigravity directly to `AsWish.CLI.exe` and `.AsWish/` workspaces.
+- **Protocol Schemas & Level 2 Conformance Alignment**:
+  - Added minimal core JSON Schemas `protocol/schemas/baseline.schema.json` and `protocol/schemas/difference.schema.json`.
+  - Updated TypeScript (`protocol/readers/typescript/src/index.ts`) and Python (`protocol/readers/python/aswish_reader.py`) readers to support orthogonal node status (`gen_status`, `review_status`), `fog_state`, `related_data`, and `implementation` source layer.
+  - Added `protocol/readers/python/aswish_reader_cli.py` and tightened `protocol/conformance/run.py` Level 2 conformance checks (30/30 passing).
+
+### Fixed
+- **Desktop Cold-Start & Async Project Scan Thread Safety**:
+  - Deferred Session Restore and project scanning past first paint (`DoShow` -> `TThread.ForceQueue`) and deferred `TShellTreeView` creation to `EnsureShellTreeReady`, eliminating startup main-window freeze on large repositories (cold-start first visible measured at 238 ms <= 800 ms gate).
+  - Replaced synchronous UI-thread project scanning with a serialized single-worker `OpenAndScanAsync` queue with generation guards, safe `WaitFor` shutdown sequence, main-thread `ForceQueue` marshaling for `SetStatusMessage`, and interface-refcounted `TShellEventBusImpl` dispatch.
+  - Fixed silent startup crash exit in `AsWish.dpr` (`CreateForm` exceptions now log, notify, and exit non-zero) and added `TryISO8601ToDate` resilience in `AsWish.Services.Storage.pas`.
+  - Pruned ignored build/temp directories in `ScanDocsFirst` (`CollectFilesPruned` with docs-only `evidence` pruning), switched `WriteDocsSummary` to first-line streaming (`TStreamReader`), and raised default `AsWish.Logger` threshold to `llInfo`.
+- **L1 Difference Engine Real Evidence Wiring & Comparator Deduplication**:
+  - Updated `TAsWishSnapshotService.CollectSnapshotFiles` to freeze `evidence/source-evidence.yaml` inside Baseline snapshots and wired `TAsWishDifferenceService.ComputeDifference` to consume `implementation-evidence.yaml` (surfacing file hash drift, deleted source files, stale refs, and pure-spec degraded placeholders instead of reporting false zero-difference).
+  - Deduplicated platform comparators by platform name in `TAsWishDifferenceService.RegisterComparator` and moved VCL comparator registration to `TAsWishVisualWorkflowService.Create`.
+  - Replaced manual CLI JSON string escaping with `System.JSON.TJSONObject` in `cli/AsWish.CLI.Commands.pas`.
+
+### Changed
+- **Structural Decomposition & Single YAML Serialization Path**:
+  - Split oversized units (>2000 LOC) into focused domain modules (`AsWish.Controller.ScanRender/IntentChange`, `AsWish.MainForm.HBDeck/Inspector/Ghosts/Capture`, `AsWish.Services.Render.Trees/Evidence/Pages`, `cli/AsWish.CLI.Commands.pas`).
+  - Consolidated ad-hoc YAML parsing/writing in `VisualWorkflow` and `Difference` onto `AsWish.Yaml.Parser` and `AsWish.Yaml.Writer`.
+- **Gate Hygiene & Portability**:
+  - Stabilized `H1.resource-locks` crash handling and LF-normalized EHAI vendor SHA-256 fingerprint checks.
+
 ## [0.2.1] - 2026-10-11
 
 ### Added

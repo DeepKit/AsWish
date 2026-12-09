@@ -216,8 +216,8 @@ end;
 
 procedure TTestAsWishGUIDecisions.Test_Version_Constant_Defined;
 begin
-  Assert.AreEqual('0.1.0', ASWISH_VERSION);
-  Assert.AreEqual('AsWish v0.1.0', ASWISH_BANNER);
+  Assert.AreEqual('0.2.2', ASWISH_VERSION);
+  Assert.AreEqual('AsWish v0.2.2', ASWISH_BANNER);
 end;
 
 procedure TTestAsWishGUIDecisions.Test_DualSurface_D1_TreeFromNodePrefix_Inference;

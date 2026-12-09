@@ -8,7 +8,7 @@
 ; ============================================================================
 
 #define MyAppName "AsWish"
-#define MyAppVersion "0.1.0.0"
+#define MyAppVersion "0.2.2.0"
 #define MyAppPublisher "BetterCiv Contributors"
 #define MyAppExeName "AsWish.exe"
 

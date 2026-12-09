@@ -10,7 +10,7 @@ unit AsWish.Version;
 interface
 
 const
-  ASWISH_VERSION = '0.1.0';
+  ASWISH_VERSION = '0.2.2';
   ASWISH_NAME = 'AsWish';
   ASWISH_BANNER = 'AsWish v' + ASWISH_VERSION;
 
