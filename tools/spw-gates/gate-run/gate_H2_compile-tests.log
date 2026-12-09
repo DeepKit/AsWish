@@ -15,7 +15,7 @@ D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(51) Hint: H2
 D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(56) Hint: H2219 Private symbol 'EvidenceRefHtml' declared but never used
 D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Commons.pas(148) Hint: H2443 Inline function 'TDirectory.GetCurrentDirectory' has not been expanded because unit 'Winapi.Windows' is not specified in USES list
 D:\_Progs\02Business\AsWish\src\controllers\AsWish.Controller.IntentChange.pas(347) Hint: H2077 Value assigned to 'LFound' never used
-38212 lines, 5.31 seconds, 9930864 bytes code, 887472 bytes data.
+38212 lines, 5.45 seconds, 9930864 bytes code, 887472 bytes data.
   Fixture : Test
   -------------------------------------------------
      Fixture : Test.AsWish

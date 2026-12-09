@@ -17,7 +17,7 @@ src\services\AsWish.Services.Render.pas(56) Hint: H2219 Private symbol 'Evidence
 src\services\AsWish.Services.Commons.pas(148) Hint: H2443 Inline function 'TDirectory.GetCurrentDirectory' has not been expanded because unit 'Winapi.Windows' is not specified in USES list
 src\controllers\AsWish.Controller.IntentChange.pas(347) Hint: H2077 Value assigned to 'LFound' never used
 AsWish.dpr(107) Hint: H2443 Inline function 'MessageDlg' has not been expanded because unit 'System.UITypes' is not specified in USES list
-29460 lines, 4.47 seconds, 7132080 bytes code, 706320 bytes data.
+29460 lines, 4.30 seconds, 7132080 bytes code, 706320 bytes data.
 [2/2] Building CLI: cli\bin\AsWish.CLI.exe ...
 Embarcadero Delphi for Win64 compiler version 37.0
 Copyright (c) 1983,2026 Embarcadero Technologies, Inc.
@@ -36,7 +36,7 @@ D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(51) Hint: H2
 D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Render.pas(56) Hint: H2219 Private symbol 'EvidenceRefHtml' declared but never used
 D:\_Progs\02Business\AsWish\src\services\AsWish.Services.Commons.pas(148) Hint: H2443 Inline function 'TDirectory.GetCurrentDirectory' has not been expanded because unit 'Winapi.Windows' is not specified in USES list
 D:\_Progs\02Business\AsWish\src\controllers\AsWish.Controller.IntentChange.pas(347) Hint: H2077 Value assigned to 'LFound' never used
-23401 lines, 3.75 seconds, 6145572 bytes code, 631020 bytes data.
+23401 lines, 3.59 seconds, 6145572 bytes code, 631020 bytes data.
 
 ============================================================================
   bin/AsWish.exe          = GUI  (desktop; do NOT pass CLI arguments)
